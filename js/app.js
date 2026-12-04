@@ -5345,7 +5345,7 @@
           <button class="btn" data-act="resetGame">이번 세트 다시</button><button class="btn ghost" data-act="resetSeries">시리즈 초기화</button></div></div>` : ""}
       <div class="mv-mg">${topCta().replace("btn sm", "btn mv-wide")}</div>
       <div class="mv-mg mv-mb"><button class="btn" data-act="settings">${SPACE && !SPACE.bad ? `설정 · ${esc(SPACE.name || "팀 공간")}` : "설정"}</button><button class="btn ${S.tab === "vision" ? "primary" : ""}" data-act="mvision">공부자료</button><button class="btn ${S.tab === "notes" ? "primary" : ""}" data-act="gotab" data-k="notes">피드백 노트</button>${adminLink("btn mv-admin")}</div>
-      <p class="help mv-legal"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:wonseo151@naver.com">문의</a></p>
+      <p class="help mv-legal"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:contact@sentrixlink.kr">문의</a></p>
       </section>`;
   }
 
@@ -5513,7 +5513,7 @@
     const ok = !!AUTH.msg && /만들었습니다|들어왔습니다|팀에서 나왔습니다|새 초대 코드|복사 —|^초대 코드:|초기화했습니다|탈퇴했습니다/.test(AUTH.msg);   // 11-21 QA: 성공 안내가 빨간 오류 모양이었음
     return m ? `<p class="ap-msg${ok ? " ok" : ""}" role="status">${esc(m)}</p>` : "";
   }
-  const AP_FOOT = `<div class="ap-foot"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:wonseo151@naver.com">문의</a></div>`;
+  const AP_FOOT = `<div class="ap-foot"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:contact@sentrixlink.kr">문의</a></div>`;
   // 처음 들어오기(11-20 사용자): 초대 코드 → 이름 → 포지션을 홈 없이 차례로. 이름은 팀원 목록에 쓰고, 포지션은 처음 한 번만 직접(이후 팀장)
   const obNeed = () => !!(SESS && SPACE && SPACE.viaLogin && AUTH.user && (!AUTH.user.nickSet || (!SPACE.myRole && !(SPACE.isOwner && S.ui.roleLater))));
   function onboardHtml() {
