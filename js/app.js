@@ -313,6 +313,7 @@
     link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
     shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
     trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3",
+    info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16.5v.5",
     alert: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
     eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
     users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
@@ -465,6 +466,7 @@
     check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
     plus: '<path d="M12 5v14M5 12h14"/><circle class="dot" cx="19" cy="5" r="1.8"/>',
     chev: '<path d="m8 10 4 4 4-4"/>',
+    chat: '<path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.6A7.5 7.5 0 1 1 20 11.5z"/><circle class="dot" cx="12" cy="11.5" r="1.8"/>',
   };
   // 로고(11-19 사용자 결정 「04 두 진영 · A 균형」, tmp/lol-draft-design/DECISIONS.md): 원을 위·아래로 잘라 왼쪽 괄호 = 우리 팀 파랑, 오른쪽 = 상대 빨강, 가운데 점 = 강조색
   // 색은 CSS 변수(--blue·--red·--hi)라 라이트·다크를 그대로 따라감
@@ -539,7 +541,8 @@
     let el = document.getElementById("rail");
     if (!el) { el = document.createElement("nav"); el.id = "rail"; el.setAttribute("aria-label", "메뉴"); const sd = document.getElementById("side"); sd.parentNode.insertBefore(el, sd.nextSibling); }
     const items = guest() ? SIDE_MENU.filter(([k]) => GUEST_TABS.includes(k)) : SIDE_MENU;
-    el.innerHTML = items.map(([k, ic, n]) => `<button class="tab rl-i" data-tab="${k}" aria-selected="${S.tab === k}">${lbi(ic, 24)}<span>${n.replace(" 기준표", "").replace("실시간 ", "")}</span></button>`).join("");
+    el.innerHTML = items.map(([k, ic, n]) => `<button class="tab rl-i" data-tab="${k}" aria-selected="${S.tab === k}">${lbi(ic, 24)}<span>${n.replace(" 기준표", "").replace("실시간 ", "")}</span></button>`).join("")
+      + `<button class="rl-i rl-inq" data-act="inq">${lbi("chat", 24)}<span>문의</span></button>`;
   }
   function applyGuide() {
     const H = document.documentElement;
@@ -631,7 +634,7 @@
         <button class="tab sd-tm sd-new" data-tab="our" aria-current="${S.tab === "our"}">${lbi("plus", 20)}<span class="nm">${SESS ? "팀 만들기 · 들어가기" : "로그인 · 팀 만들기"}</span></button>
         ${SESS && AUTH.user ? `<p class="help sd-guest">${esc(AUTH.user.nick || "로그인됨")}님 로그인됨</p>` : ""}
         <p class="help sd-guest">팀을 등록하면 우리 팀 홈 · 상대 분석 · 피드백 노트를 씁니다. 지금은 솔랭·자랭 기준 밴픽만</p>
-        ${SESS ? `<div class="sd-foot">${AUTH.user && AUTH.user.admin ? `<a class="sd-out" href="/admin/" target="_blank" rel="noopener">마스터 콘솔</a>` : ""}<button class="sd-out" data-act="lgout">로그아웃</button></div>` : ""}`;
+        ${sdFoot()}`;
       return;
     }
     const jf = document.activeElement && document.activeElement.id === "jpCode" ? document.activeElement.selectionStart : -1;
@@ -648,7 +651,11 @@
         || `<span class="help" style="padding:4px 12px">아직 없음 · 위 + 로 등록</span>`}
       <!-- 솔랭·자랭은 상대 팀이 아니라서 사이드바에서 뺌(11-20 사용자) — 실시간 밴픽 머리줄 상대 고르기에는 그대로 -->
       </div>
-      ${SESS ? `<div class="sd-foot">${AUTH.user && AUTH.user.admin ? `<a class="sd-out" href="/admin/" target="_blank" rel="noopener">마스터 콘솔</a>` : ""}<button class="sd-out" data-act="lgout">로그아웃</button></div>` : ""}`;
+      ${sdFoot()}`;
+  }
+  // 사이드바 아래: 문의하기(12-05, 사용자 12-04 「사이드바에서 문의하기 버튼으로 직접 문의」) · 마스터 콘솔 · 로그아웃
+  function sdFoot() {
+    return `<div class="sd-foot"><button class="sd-mi sd-inq" data-act="inq">${lbi("chat", 22)}문의하기</button>${SESS ? `<div class="sd-acct">${AUTH.user && AUTH.user.admin ? `<a class="sd-out" href="/admin/" target="_blank" rel="noopener">마스터 콘솔</a>` : ""}<button class="sd-out" data-act="lgout">로그아웃</button></div>` : ""}</div>`;
   }
   // 글자 없는 아이콘 버튼에 이름표: aria-label(없으면 title)을 data-tip으로, 브라우저 기본 툴팁(늦게 뜸)은 지움
   function tipIcons() {
@@ -5345,7 +5352,8 @@
           <button class="btn" data-act="resetGame">이번 세트 다시</button><button class="btn ghost" data-act="resetSeries">시리즈 초기화</button></div></div>` : ""}
       <div class="mv-mg">${topCta().replace("btn sm", "btn mv-wide")}</div>
       <div class="mv-mg mv-mb"><button class="btn" data-act="settings">${SPACE && !SPACE.bad ? `설정 · ${esc(SPACE.name || "팀 공간")}` : "설정"}</button><button class="btn ${S.tab === "vision" ? "primary" : ""}" data-act="mvision">공부자료</button><button class="btn ${S.tab === "notes" ? "primary" : ""}" data-act="gotab" data-k="notes">피드백 노트</button>${adminLink("btn mv-admin")}</div>
-      <p class="help mv-legal"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:contact@sentrixlink.kr">문의</a></p>
+      <button class="mv-inq" data-act="inq">${lbi("chat", 22)}<span><b>문의하기</b><small>느리거나 이상하면 바로 알려 주세요</small></span>${lbi("chev", 18).replace('<path d="m8 10 4 4 4-4"/>', '<path d="m10 8 4 4-4 4"/>')}</button>
+      <p class="help mv-legal"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a></p>
       </section>`;
   }
 
@@ -5513,7 +5521,7 @@
     const ok = !!AUTH.msg && /만들었습니다|들어왔습니다|팀에서 나왔습니다|새 초대 코드|복사 —|^초대 코드:|초기화했습니다|탈퇴했습니다/.test(AUTH.msg);   // 11-21 QA: 성공 안내가 빨간 오류 모양이었음
     return m ? `<p class="ap-msg${ok ? " ok" : ""}" role="status">${esc(m)}</p>` : "";
   }
-  const AP_FOOT = `<div class="ap-foot"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <a href="mailto:contact@sentrixlink.kr">문의</a></div>`;
+  const AP_FOOT = `<div class="ap-foot"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a> · <button class="ap-inq" data-act="inq">문의하기</button></div>`;
   // 처음 들어오기(11-20 사용자): 초대 코드 → 이름 → 포지션을 홈 없이 차례로. 이름은 팀원 목록에 쓰고, 포지션은 처음 한 번만 직접(이후 팀장)
   const obNeed = () => !!(SESS && SPACE && SPACE.viaLogin && AUTH.user && (!AUTH.user.nickSet || (!SPACE.myRole && !(SPACE.isOwner && S.ui.roleLater))));
   function onboardHtml() {
@@ -5807,6 +5815,76 @@
   document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.dataset && t.dataset.act === "scrf") { SCR.f[t.dataset.k] = t.value; render(); } });
   document.addEventListener("submit", (ev) => { if (ev.target && ev.target.id === "scForm") { ev.preventDefault(); scrSubmit(); } });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && document.getElementById("scForm")) { ev.preventDefault(); scrClose(); } });
+
+  // ---- 문의하기(12-05) — 사용자 12-04: 「문의 메일 보내기 말고 문의 보내기로, 웹사이트와 앱 안에서 문의. 사이드바·더보기의 문의하기 버튼」
+  //   승인 시안(롤벤 공지 알림 시안 · PC 문의 창 / 모바일 문의 작성): 종류 5칸 · 내용 · 답장 받을 이메일(선택) · 보던 화면·기기 함께 · 로그인 중이면 「내 문의」로 답장
+  const IQ_KIND = [["slow", "느리거나 끊겨요"], ["data", "전적·데이터가 이상해요"], ["error", "오류가 나요"], ["idea", "기능 제안"], ["etc", "기타"]];
+  const IQ_SCREEN = { our: "홈", live: "실시간 밴픽", scrim: "내전 구인", vision: "공부자료", notes: "피드백 노트", enemy: "상대팀 분석", team: "우리 팀", pool: "우리 팀 챔프폭", alts: "부계정 찾기", pts: "점수 기준표" };
+  const INQ = { kind: "slow", view: "form", mine: null };
+  const iqScreen = () => { const t = IQ_SCREEN[S.tab] || S.tab || ""; const en = S.tab === "enemy" && team(S.enemyTeam); return en && en.name ? `${t} › ${en.name}` : t; };
+  const iqDev = () => { const ua = navigator.userAgent, br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "삼성 인터넷" : /Whale/.test(ua) ? "웨일" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "브라우저";
+    const os = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "";
+    return `${MOB.matches ? "모바일 웹" : "PC 웹"} · ${[os, br].filter(Boolean).join(" ")} · 화면 ${innerWidth}px${standaloneApp() ? " · 홈 화면 앱" : ""}`; };
+  const IQ_ST = { new: "받음", wip: "확인 중", done: "답변 완료" };
+  function iqOpen(view) {
+    INQ.view = view || "form";
+    const root = document.getElementById("iqmodal") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "iqmodal" }));
+    const back = INQ.view === "mine" ? `<button type="button" class="ib btn sm" data-act="iqform" aria-label="문의 쓰기로">${ico("left")}</button>` : "";
+    const mineBtn = SESS && INQ.view === "form" ? `<button type="button" class="iq-mine-b" data-act="iqmine">내 문의${INQ.mine && INQ.mine.some((q) => q.reply) ? ` <i aria-label="답장 있음"></i>` : ""}</button>` : "";
+    const head = `<div class="modal-h">${back}<h2 id="iqT">${INQ.view === "mine" ? "내 문의" : "문의하기"}</h2>${mineBtn}<button type="button" class="ib btn sm" data-act="iqclose" aria-label="닫기">${ico("x")}</button></div>`;
+    let body;
+    if (INQ.view === "mine") {
+      body = !INQ.mine ? `<p class="help">불러오는 중…</p>` : !INQ.mine.length ? `<p class="help">보낸 문의가 없습니다.</p>`
+        : `<ol class="iq-list">${INQ.mine.map((q) => `<li><div class="iq-lh"><b>${esc((IQ_KIND.find(([k]) => k === q.kind) || [, "기타"])[1])}</b><span class="iq-st s-${q.status}">${IQ_ST[q.status] || ""}</span><time>${esc(q.at)}</time></div>
+          <p>${esc(q.text)}</p>${q.reply ? `<div class="iq-rep"><small>롤벤 답장 · ${esc(q.replyAt)}</small><p>${esc(q.reply)}</p></div>` : ""}</li>`).join("")}</ol>`;
+      root.innerHTML = `<div class="modal-bg" data-act="iqclose"><div class="modal scr-form iq-form" role="dialog" aria-modal="true" aria-labelledby="iqT">${head}${body}</div></div>`;
+      return;
+    }
+    const scr = iqScreen();
+    root.innerHTML = `<div class="modal-bg" data-act="iqclose"><form class="modal scr-form iq-form" role="dialog" aria-modal="true" aria-labelledby="iqT" id="iqForm" novalidate>${head}
+      <p class="iq-lead">불편한 점이나 바라는 기능을 남겨 주세요. 확인하는 대로 바로 조치하고 답을 드릴게요.</p>
+      <fieldset class="iq-kind"><legend>어떤 문의인가요?</legend><div>${IQ_KIND.map(([k, n]) => `<button type="button" role="radio" data-act="iqkind" data-v="${k}" aria-checked="${INQ.kind === k}">${n}</button>`).join("")}</div></fieldset>
+      <label class="scf-f"><span>내용<em>필수</em></span><textarea class="input" id="iqText" maxlength="2000" rows="5" placeholder="예) 상대팀 분석에서 전적이 30초 넘게 안 불러와져요."></textarea></label>
+      <label class="scf-f"><span>답장 받을 이메일<em class="opt">선택 · 답장에만 쓰고 처리 후 지워요</em></span><input class="input" id="iqMail" type="email" maxlength="120" placeholder="name@example.com" autocomplete="email" inputmode="email"></label>
+      <p class="iq-ctx">${ico("info")}<span>${scr ? `지금 보던 화면(${esc(scr)})과 ` : ""}기기 정보가 함께 전달돼요.${SESS ? " 답장은 「내 문의」에도 와요." : ""}</span></p>
+      <p class="scf-err" id="iqErr" role="alert"></p>
+      <div class="iq-btns"><button type="button" class="btn" data-act="iqclose">취소</button><button type="submit" class="n-new" id="iqGo">문의 보내기</button></div>
+    </form></div>`;
+    setTimeout(() => { const t = document.getElementById("iqText"); if (t && !MOB.matches) t.focus(); }, 0);
+  }
+  const iqClose = () => { const r = document.getElementById("iqmodal"); if (r) r.innerHTML = ""; };
+  async function iqLoadMine() {
+    if (!SESS) return;
+    try { const r = await wfetch(`/inquiry/mine`); const d = await r.json().catch(() => ({})); if (r.ok && d.status === "ok") INQ.mine = d.list; else if (!INQ.mine) INQ.mine = []; } catch (e) { if (!INQ.mine) INQ.mine = []; }
+    if (document.getElementById("iqT")) { const keep = INQ.view === "form" ? { t: (document.getElementById("iqText") || {}).value, m: (document.getElementById("iqMail") || {}).value } : null; iqOpen(INQ.view); if (keep) { document.getElementById("iqText").value = keep.t || ""; document.getElementById("iqMail").value = keep.m || ""; } }
+  }
+  async function iqSubmit() {
+    const F = document.getElementById("iqForm"); if (!F || F.dataset.busy) return;
+    const text = (document.getElementById("iqText").value || "").trim(), email = (document.getElementById("iqMail").value || "").trim();
+    const err = (m) => { const e = document.getElementById("iqErr"); if (e) e.textContent = m; };
+    if (text.length < 2) { err("내용을 적어 주세요"); document.getElementById("iqText").focus(); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err("이메일 형식이 맞지 않습니다"); document.getElementById("iqMail").focus(); return; }
+    F.dataset.busy = "1"; const go = document.getElementById("iqGo"); go.disabled = true; go.textContent = "보내는 중…"; err("");
+    try {
+      const r = await wfetch(`/inquiry`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: INQ.kind, text, email, screen: iqScreen(), dev: iqDev(), team: SPACE && !SPACE.bad ? SPACE.name || "" : "" }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.status === "ok") { iqClose(); INQ.mine = null; toast(d.mine ? "문의를 보냈어요 · 답장은 「내 문의」에서 볼 수 있어요" : email ? "문의를 보냈어요 · 답장은 메일로 드릴게요" : "문의를 보냈어요 · 고마워요"); return; }
+      err(d.reason || "보내지 못했습니다. 잠시 뒤 다시 해 주세요");
+    } catch (e) { err("연결이 끊겨 보내지 못했습니다"); }
+    delete F.dataset.busy; go.disabled = false; go.textContent = "문의 보내기";
+  }
+  document.addEventListener("click", (ev) => {
+    const el = ev.target.closest && ev.target.closest("[data-act^='iq'], [data-act='inq']"); if (!el) return;
+    const a = el.dataset.act;
+    if (a === "iqclose" && ev.target !== el && el.classList.contains("modal-bg")) return;
+    if (a === "inq") { ev.preventDefault(); if (MV.more) { MV.more = false; render(); } if (DRAWER) closeGuide(); INQ.mine = null; iqOpen("form"); iqLoadMine(); return; }
+    if (a === "iqclose") iqClose();
+    else if (a === "iqkind") { INQ.kind = el.dataset.v; el.parentNode.querySelectorAll("[data-act=iqkind]").forEach((b) => b.setAttribute("aria-checked", String(b === el))); }
+    else if (a === "iqmine") { iqOpen("mine"); iqLoadMine(); }
+    else if (a === "iqform") iqOpen("form");
+  });
+  document.addEventListener("submit", (ev) => { if (ev.target && ev.target.id === "iqForm") { ev.preventDefault(); iqSubmit(); } });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && document.getElementById("iqT")) { ev.preventDefault(); iqClose(); } });
 
   function render() {
     if (lastTab !== S.tab) { if (lastTab === "vision" || (lastTab === null && S.tab === "vision")) resetStudyUi(); lastTab = S.tab; }
