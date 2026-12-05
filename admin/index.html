@@ -107,7 +107,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
       const r = await fetch(`${WURL}/admin/console?days=${S.days}`, { headers: { "X-Session": sess }, cache: "no-store", credentials: "omit" });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { app.innerHTML = `<div class="msg"><b>로그인이 끝났습니다</b><p>롤벤에서 다시 로그인해 주세요.</p><a class="btn" href="/">롤벤으로</a></div>`; return; }
-      if (r.status === 403) { app.innerHTML = `<div class="msg"><b>마스터 계정만 볼 수 있습니다</b><p>지금 로그인한 계정의 사용자 번호는</p><p><code>${esc(d.uid || "")}</code></p><p class="note">이 번호를 마스터로 등록하려면 서버에서<br><code>npx wrangler secret put ADMIN_UIDS</code> 로 넣습니다(여럿이면 쉼표로).</p></div>`; return; }
+      if (r.status === 403) { app.innerHTML = `<div class="msg"><b>마스터 계정만 볼 수 있습니다</b><p>지금 로그인한 계정은 마스터 계정이 아닙니다. 마스터 계정으로 다시 로그인해 주세요.</p><a class="btn" href="/">롤벤으로</a></div>`; return; }
       if (!r.ok || d.status !== "ok") throw new Error(d.reason || r.status);
       S.data = d; loadInq(true); render(); if (S.tab === "teams" && !S.teams) loadTeams();
     } catch (e) { app.innerHTML = `<div class="msg"><b>불러오지 못했습니다</b><p>${esc(e.message || e)}</p><button class="btn" onclick="location.reload()">다시 시도</button></div>`; }
