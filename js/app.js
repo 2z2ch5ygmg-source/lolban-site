@@ -86,6 +86,8 @@
     return res;
   }
   const KEY = "sentrix-draft.v1";
+  // 공지는 예전에 쓰던 사람에게만(처음 온 사람에겐 「업데이트됐다」가 의미 없음) — 저장하기 전에 판단
+  const NOTICE_RETURNING = (() => { try { return !!(localStorage.getItem(KEY) || localStorage.getItem("lolban.sess.v1")); } catch (e) { return false; } })();
   const CH = {};
   window.CHAMPIONS.forEach((c) => (CH[c.id] = c));
 
@@ -491,6 +493,23 @@
   // ---------- 새 디자인(PC) 사이드바·머리줄 ----------
   const guest = () => !(SPACE && !SPACE.bad);
   // 이용자 분석(11-24): 페이지를 열 때 한 번 — 화면·들어온 곳(도메인만 서버에 남음)·utm·기기. 방문자 번호는 이 브라우저에서 만든 무작위 값(서버엔 날마다 바뀌는 해시만)
+  // 공지(12-12 사용자 「웹하고 앱에 공지사항 느낌으로 최신 업데이트 안내」): 사이트의 /notice.json 하나를 웹과 iOS 앱이 같이 읽음
+  //  id마다 한 번만(확인·바깥·Esc로 닫으면 다시 안 뜸) · until(KST 그날 끝) 지나면 안 띄움 · 처음 온 사람은 띄우지 않고 본 것으로
+  async function showNotice() {
+    let n = null; try { const r = await fetch("/notice.json", { cache: "no-store" }); if (r.ok) n = await r.json(); } catch (e) { return; }
+    if (!n || !n.id || !n.title || !Array.isArray(n.items) || n.web === false) return;
+    if (n.until && Date.now() > Date.parse(n.until + "T23:59:59+09:00")) return;
+    const KN = "lolban.notice.v1";
+    try { if (localStorage.getItem(KN) === n.id) return; if (!NOTICE_RETURNING) { localStorage.setItem(KN, n.id); return; } } catch (e) { return; }
+    const el = document.createElement("div"); el.className = "modal-bg nt-bg";
+    el.innerHTML = `<section class="modal nt-box" role="dialog" aria-modal="true" aria-labelledby="ntT"><p class="nt-tag">${esc(n.tag || "공지")}${n.date ? ` · ${esc(n.date)}` : ""}</p><h2 id="ntT">${esc(n.title)}</h2>
+      <ul class="nt-list">${n.items.map((x) => `<li><b>${esc(x.t || "")}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</li>`).join("")}</ul><button class="n-new nt-ok" type="button">확인</button></section>`;
+    const close = () => { try { localStorage.setItem(KN, n.id); } catch (e) { /* 이번만 */ } el.remove(); document.removeEventListener("keydown", onKey, true); };
+    const onKey = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); close(); } };
+    el.addEventListener("click", (ev) => { if (ev.target === el || ev.target.closest(".nt-ok")) close(); });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(el); const ok = el.querySelector(".nt-ok"); if (ok) ok.focus();
+  }
   function sendHit() {
     if (!WURL()) return;
     let vid = "", newv = false;
@@ -2075,8 +2094,8 @@
     const opp = S.teams.some((x) => !x.solo && x.id !== (sp || S.ourTeam) && !(window.SEED_TEAMS || []).some((y) => y.id === x.id));
     return [
       { k: "team", n: "로그인 · 팀", d: "로그인하고 팀 만들기·들어가기", done: !!sp },
+      { k: "invite", n: "팀원 초대", d: "초대 코드 공유", done: legacy || (!!sp && invitedDone()) },   // 12-12: 5명보다 먼저
       { k: "five", n: "우리 선수 5명", d: "라인별 라이엇 ID", done: legacy || five },
-      { k: "invite", n: "팀원 초대", d: "링크 공유", done: legacy || (!!sp && invitedDone()) },
       { k: "opp", n: "상대 팀 등록", d: "엑셀 또는 직접", done: legacy || (!!sp && opp) },
     ];
   }
@@ -3783,8 +3802,9 @@
     return [
       { k: "team", n: "팀 만들기", d: "팀 이름 + 본인 라이엇 계정 확인", done: !!ourId, act: `data-act="team"`, cta: "팀 만들기" },
       // 11-20: 시작 단계 화면(wizard)을 없애며 「우리 선수 5명」을 여기로
-      { k: "five", n: "우리 선수 5명", d: "라인마다 라이엇 ID", done: legacy || (!!ourId && !!team(ourId) && ROLES.every((r) => /#/.test((team(ourId).players[r] || {}).riot || ""))), act: `data-act="gotab" data-k="team"`, cta: "선수 넣기" },
+      // 12-12: 팀원 초대를 「우리 선수 5명」 앞으로 — 5명을 다 넣기 전엔 초대 단계가 안 보여 팀장 혼자 쓰던 것
       { k: "invite", n: "팀원 초대", d: SPACE && SPACE.viaLogin ? "초대 코드를 팀 단톡방에 공유" : "초대 링크를 팀 단톡방에 공유", done: legacy || (!!ourId && invitedDone()), act: `data-act="invite"`, cta: SPACE && SPACE.viaLogin ? "초대 코드 복사" : "초대 링크 복사" },
+      { k: "five", n: "우리 선수 5명", d: "라인마다 라이엇 ID", done: legacy || (!!ourId && !!team(ourId) && ROLES.every((r) => /#/.test((team(ourId).players[r] || {}).riot || ""))), act: `data-act="gotab" data-k="team"`, cta: "선수 넣기" },
       { k: "opp", n: "상대 팀 등록", d: "엑셀로 상대 팀 명단·챔프폭 넣기", done: legacy || hasOpp, act: `data-act="import"`, cta: "상대 팀 등록" },
     ];
   }
@@ -3910,7 +3930,10 @@
     const v = (id) => vals[id] || "";
     AUTH.busy = true; AUTH.msg = ""; render();
     try {
-      if (a === "lgnew") { const d = await authPost("team/create", { name: v("lgTeam") }); try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ } AUTH.msg = `「${d.space.name}」 팀을 만들었습니다 — 초대 코드를 만들어 팀원에게 보내세요`; }
+      if (a === "lgnew") { const d = await authPost("team/create", { name: v("lgTeam") }); try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ }
+        // 12-12: 팀만 만들고 초대 코드를 따로 안 눌러 팀원을 못 부르던 것(팀 9개 중 살아 있는 코드 1개) → 만들 때 코드도 같이
+        const cd = d.space.code ? { code: d.space.code } : await authPost("team/code", { space: d.space.id }).catch(() => null);   // 새 서버는 만들 때 코드를 같이 줌
+        AUTH.msg = cd ? `「${d.space.name}」 팀을 만들었습니다 — 초대 코드 ${cd.code}를 팀 단톡방에 보내세요` : `「${d.space.name}」 팀을 만들었습니다 — 초대 코드를 만들어 팀원에게 보내세요`; }
       else if (a === "lgjoin") { const all = String(v("lgCode") || "").toUpperCase().match(/(?<![A-Z0-9])[A-Z0-9]{6}(?![A-Z0-9])/g) || [];   // 안내 글째 붙여 넣어도 코드만(11-19)
         const d = await authPost("team/join", { code: all.length ? all[all.length - 1] : v("lgCode") }); TM2.list = null; try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ } AUTH.msg = `「${d.space.name}」 팀에 들어왔습니다`; }
       else if (a === "lgcode") { const d = await authPost("team/code", { space: SPACE.id }); AUTH.msg = `새 초대 코드 ${d.code} — ${d.exp}까지`; }
@@ -4127,7 +4150,14 @@
   async function copyInvite() {
     if (SPACE && SPACE.viaLogin) {
       if (SPACE.code) { await authAction("lgcopy"); toast(`초대 코드 ${SPACE.code} 복사 — 팀원은 로그인 뒤 「초대 코드로 들어가기」에 붙여 넣으면 됩니다`); return; }
-      if (SPACE.isOwner) { S.tab = "team"; save(); render(); window.scrollTo(0, 0); toast("「초대 코드 만들기」를 누르면 6자리 코드가 생깁니다"); return; }
+      // 12-12: 코드가 없거나 기한(7일)이 지났으면 「팀원 초대」 한 번에 새로 만들고 바로 복사(예전엔 우리 팀 화면으로 보내고 「초대 코드 만들기」를 또 눌러야 했음)
+      if (SPACE.isOwner) {
+        let d; try { d = await authPost("team/code", { space: SPACE.id }); } catch (e) { toast(e.message || "초대 코드를 만들지 못했습니다"); return; }
+        SPACE.code = d.code; SPACE.codeExp = d.exp;
+        try { await navigator.clipboard.writeText(d.code); S.ui.invited = true; save(); toast(`초대 코드 ${d.code} 복사 — 팀 단톡방에 붙여 넣으세요 · 팀원은 로그인 뒤 「초대 코드로 들어가기」에`); }
+        catch (e) { toast(`초대 코드 ${d.code} — 팀 단톡방에 보내세요 (${d.exp}까지)`); }
+        loadMe(); return;
+      }
       toast("초대 코드는 팀장이 만듭니다 — 팀장에게 코드를 받아 전달해 주세요"); return;
     }
     if (!SPACE || SPACE.bad) { openSettings("space"); return; }
@@ -6858,6 +6888,7 @@
   { let m = ""; try { m = sessionStorage.getItem("lolban.wiped") || ""; sessionStorage.removeItem("lolban.wiped"); } catch (e) { m = ""; } if (m) { AUTH.msg = m; S.tab = "our"; } }   // 데이터 초기화·탈퇴 뒤: 팀 만들기 화면 + 안내
   render();
   sendHit();
+  showNotice();
   checkSpace();
   loadSelfEval();
   pullShared();

@@ -1547,3 +1547,12 @@ html.guest .tabs .tab:not([data-tab="live"]):not([data-tab="our"]):not([data-tab
 .seo-intro h1 { font-size: 24px; color: var(--text); margin: 0 0 12px; }
 .seo-intro h2 { font-size: 16px; color: var(--text); margin: 22px 0 4px; }
 .seo-intro p { margin: 0; font-size: 14px; }
+/* 공지(12-12): /notice.json — 웹·앱 공통 내용, id마다 한 번 */
+.nt-bg { z-index: 80; }
+.modal.nt-box { width: min(440px, 100%); background: var(--panel); border: 0; border-radius: 20px; padding: 24px; display: grid; gap: 14px; color: var(--text); }
+.nt-tag { margin: 0; font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: 0.02em; }
+.nt-box h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+.nt-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.nt-list li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); }
+.nt-list b { font-size: 14px; } .nt-list small { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.nt-ok { justify-self: stretch; justify-content: center; text-align: center; min-height: 44px; }
