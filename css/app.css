@@ -1556,3 +1556,12 @@ html.guest .tabs .tab:not([data-tab="live"]):not([data-tab="our"]):not([data-tab
 .nt-list li { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); }
 .nt-list b { font-size: 14px; } .nt-list small { font-size: 13px; color: var(--muted); line-height: 1.45; }
 .nt-ok { justify-self: stretch; justify-content: center; text-align: center; min-height: 44px; }
+/* 이용 통계 보내기 스위치(12-19 ANALYTICS U4): 설정 › 이 브라우저. 켜짐 = 강조색 채움 + 흰 손잡이, 꺼짐 = 옅은 칸 */
+.us-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.us-row > div { display: grid; gap: 2px; flex: 1; min-width: 0; } .us-row b { font-size: 14px; } .us-row small { font-size: 12.5px; line-height: 1.45; }
+.us-sw { flex: none; position: relative; width: 46px; height: 28px; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; padding: 0; transition: background-color .18s ease; }
+.us-sw i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .18s ease; }
+.us-sw[aria-checked="true"] { background: var(--hi); } .us-sw[aria-checked="true"] i { transform: translateX(18px); }
+.us-sw:disabled { opacity: .45; cursor: not-allowed; }
+.us-sw:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .us-sw, .us-sw i { transition: none; } }

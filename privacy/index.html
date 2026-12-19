@@ -24,7 +24,7 @@
 <main>
 <nav><a href="/">← LolBan으로</a> · <a href="/terms/">이용약관</a></nav>
 <h1>개인정보 처리방침</h1>
-<p class="muted">시행일: 2026-11-19(2026-11-21 개정) · 서비스: LolBan(https://lolban.com·iOS 앱, 리그 오브 레전드 피어리스 밴픽 준비 도구) · 운영자: Seongwon Seo</p>
+<p class="muted">시행일: 2026-11-19(2026-11-21 개정, 2026-12-19 개정·고지 — 이용 통계 수집은 2026-12-27 이후 시작) · 서비스: LolBan(https://lolban.com·iOS 앱, 리그 오브 레전드 피어리스 밴픽 준비 도구) · 운영자: Seongwon Seo</p>
 <p>LolBan(이하 「서비스」)은 「개인정보 보호법」 제30조에 따라 정보주체의 개인정보를 보호하고 관련 고충을 신속하게 처리하기 위해 다음과 같이 개인정보 처리방침을 정합니다. 서비스는 목적에 필요한 최소한의 정보만 처리하며, 결제·광고가 없습니다. 실시간 밴픽은 로그인 없이 쓸 수 있고, 팀 기능은 구글·네이버·Apple 계정으로 로그인한 뒤 씁니다. 이 방침은 웹사이트(lolban.com)와 iOS 앱 「lolban」에 함께 적용됩니다.</p>
 
 <h2>1. 처리 목적</h2>
@@ -32,6 +32,7 @@
   <li>밴픽 준비 기능 제공: 팀이 등록한 선수의 랭크 경기·챔피언 기록을 요약하고, 밴·픽·조합을 추천합니다.</li>
   <li>로그인과 팀 공간 운영: 로그인한 이용자를 구별하고, 팀장이 만든 초대 코드로 들어온 팀원끼리만 피드백 노트·자기평가·상대 챔피언 메모를 나눕니다. 같은 팀 팀원에게는 서로의 닉네임과 이용자가 고른 포지션(탑·정글·미드·원딜·서폿·후보·코치)을 보여 줍니다.</li>
   <li>서비스 남용 방지: 짧은 시간에 반복되는 요청을 막아 서비스와 Riot API 한도를 보호합니다.</li>
+  <li>서비스 개선: 어떤 화면과 기능(밴픽·팀·내전 구인)을 어디까지 쓰는지, 어디서 들어왔는지를 합계로 보고 불편한 곳을 고칩니다.</li>
 </ul>
 
 <h2>2. 처리하는 개인정보 항목과 수집 방법</h2>
@@ -42,6 +43,8 @@
   <tr><td>공개된 게임 기록</td><td>등록된 라이엇 ID의 계정 식별값(PUUID, 서버 내부에서만 사용), 솔로·자유 랭크 티어, 챔피언 숙련도, 최근 경기 중 그 선수 몫(챔피언·승패·라인·킬/데스/어시스트·밴), 같은 팀 선수가 함께 한 경기 목록</td><td>Riot Games 공식 API(공개 정보)로 조회. 같은 경기의 다른 참가자 정보는 저장·표시하지 않습니다. 기록 요약은 서버(Cloudflare)에 보관하며, 그 팀 공간의 팀 열쇠(초대 링크)가 있어야 받을 수 있습니다(2026-11-19부터)</td></tr>
   <tr><td>팀 공간</td><td>팀 이름, 팀장·팀원(위 사용자 번호), 초대 코드, 팀 열쇠(원문이 아닌 SHA-256 해시만), 피드백 노트 내용, 공유된 챔피언 숙련 메모·티어, 대회 준비 시작일, 분석 기준</td><td>팀원이 직접 입력</td></tr>
   <tr><td>방문 통계</td><td>처음 연 화면, 들어온 사이트의 도메인(주소 뒷부분·검색어는 저장하지 않음), 광고 캠페인 표시(utm), 기기 종류(PC·모바일·앱), 방문자 수를 세기 위한 무작위 번호의 하루 단위 해시. 이름·IP 주소·쿠키는 사용하지 않음</td><td>페이지를 열 때 자동 생성(하루 합계로만 저장)</td></tr>
+  <tr><td>이용 통계</td><td>연 화면, 밴픽·팀·내전 구인 같은 주요 기능을 쓴 단계(기능 이름만), 들어온 사이트의 도메인, 광고 캠페인 표시(utm), 기기 종류(웹·홈 화면 앱·iOS 앱), 앱 버전, 이 브라우저나 앱에서 만든 무작위 번호(기기 ID, 광고 식별자 아님)를 서버가 90일마다 바뀌는 값으로 바꾼 해시. 이름·쿠키·광고 식별자·입력한 글자·초대 코드는 사용하지 않음</td><td>웹과 앱을 쓸 때 자동 생성. 서버가 수집을 켰을 때만 보내고, 설정에서 끌 수 있음</td></tr>
+  <tr><td>이용 통계 남용 방지</td><td>접속 IP 주소(IPv6는 앞 64비트)를 그날만 쓰는 값으로 바꾼 해시와 그날 처음 본 기기·출처 수(IP 원문은 저장하지 않음)</td><td>이용 통계를 받을 때 자동 생성</td></tr>
   <tr><td>남용 방지</td><td>접속 IP 주소의 SHA-256 해시와 요청 시각</td><td>팀 만들기·계정 확인 요청 때 자동 생성</td></tr>
   <tr><td>이용자 기기(브라우저) 안</td><td>밴픽 진행 상황, 저장한 밴픽, 화면 설정, 팀 열쇠, 전에 입력한 라이엇 ID 목록</td><td>이용자 브라우저 저장소에만 저장되며 서버로 보내지 않습니다(팀 열쇠는 팀 자료 요청 때 확인용으로만 전송)</td></tr>
 </table>
@@ -59,6 +62,11 @@
   <tr><td>팀 만들기 본인 확인 대기 정보</td><td>15분 뒤 자동 삭제</td></tr>
   <tr><td>접속 IP 해시</td><td>15분 뒤 자동 삭제</td></tr>
   <tr><td>방문 통계(하루 합계)</td><td>90일 뒤 자동 삭제. 방문자 번호 해시는 이틀 뒤 삭제</td></tr>
+  <tr><td>이용 통계 원본(화면·기능 기록)</td><td>기록한 날부터 90일 뒤 자동 삭제</td></tr>
+  <tr><td>이용 통계 기기별 단계 기록(무작위 번호 해시·처음 출처·단계별 마지막 날)</td><td>마지막 방문 뒤 90일 지나면 자동 삭제. 해시를 만드는 값은 90일마다 바꾸고 옛 값은 지움</td></tr>
+  <tr><td>이용 통계 화면별 하루 합계(개인 구별 없음)</td><td>90일 뒤 자동 삭제</td></tr>
+  <tr><td>이용 통계 남용 방지용 주소 해시</td><td>다음 날 정리 때 삭제(해시를 만든 그날 값도 함께 삭제)</td></tr>
+  <tr><td>기기 안 이용 통계 기록(무작위 번호·보내기 전 기록)</td><td>보낸 뒤 바로, 또는 72시간 뒤 삭제. 설정에서 끄거나 서버가 수집을 끄면 바로 삭제</td></tr>
   <tr><td>브라우저 저장소 자료</td><td>이용자가 브라우저에서 지우거나 「설정 → 이 브라우저 → 처음 상태로」를 누를 때까지</td></tr>
 </table>
 
@@ -72,7 +80,7 @@
 <p>서비스 운영을 위해 아래와 같이 처리를 위탁하며, 이에 따라 개인정보가 국외에서 보관·처리됩니다. 국외 이전의 근거는 「개인정보 보호법」 제28조의8 제1항 제3호 가목(정보주체와의 서비스 이용계약 이행을 위한 처리위탁·보관으로서 이 처리방침에 공개)입니다.</p>
 <table>
   <tr><th>이전받는 자(연락처)</th><th>국가</th><th>위탁 업무·이전 항목</th><th>이전 시기·방법</th><th>보유·이용 기간</th></tr>
-  <tr><td>Cloudflare, Inc. (privacyquestions@cloudflare.com)</td><td>미국(전 세계 데이터센터에서 처리될 수 있음)</td><td>서버 프로그램 실행·자료 저장: 2항의 「팀이 등록한 선수」「공개된 게임 기록」「팀 공간」「남용 방지」 항목</td><td>서비스 이용 때마다 네트워크로 전송</td><td>3항의 보유 기간과 같음</td></tr>
+  <tr><td>Cloudflare, Inc. (privacyquestions@cloudflare.com)</td><td>미국(전 세계 데이터센터에서 처리될 수 있음)</td><td>서버 프로그램 실행·자료 저장: 2항의 「팀이 등록한 선수」「공개된 게임 기록」「팀 공간」「남용 방지」, 「이용 통계」 항목</td><td>서비스 이용 때마다 네트워크로 전송</td><td>3항의 보유 기간과 같음</td></tr>
   <tr><td>GitHub, Inc. (https://support.github.com/contact/privacy)</td><td>미국</td><td>웹사이트 파일 제공, 접속 기록(호스팅 업체가 처리)</td><td>웹사이트 접속 때 네트워크로 전송</td><td>3항의 보유 기간과 같음</td></tr>
 </table>
 <p>국외 이전을 원하지 않으면 서비스 이용을 중단하거나 아래 연락처로 삭제를 요청할 수 있습니다. 이 경우 팀 공간·기록 요약 기능을 이용할 수 없습니다.</p>
@@ -96,18 +104,18 @@
 </ul>
 
 <h2>9. 개인정보 자동 수집 장치</h2>
-<p>서비스는 쿠키를 사용하지 않습니다. 로그인 유지 토큰과 화면 설정·진행 상황은 이용자 브라우저의 저장소(localStorage)에만 저장되며, 브라우저 설정에서 사이트 데이터를 삭제하거나 「설정 → 이 브라우저 → 처음 상태로」로 지울 수 있습니다. iOS 앱은 로그인 유지 토큰을 기기의 키체인에, 고른 팀·밴픽 진행 상황·실시간 밴픽에서 같은 기기를 알아보는 임의 번호를 앱 저장소에 두며, 앱을 지우면 함께 지워집니다. 행태 정보를 수집하거나 광고·분석·추적 도구를 사용하지 않습니다.</p>
+<p>서비스는 쿠키를 사용하지 않습니다. 로그인 유지 토큰과 화면 설정·진행 상황은 이용자 브라우저의 저장소(localStorage)에만 저장되며, 브라우저 설정에서 사이트 데이터를 삭제하거나 「설정 → 이 브라우저 → 처음 상태로」로 지울 수 있습니다. iOS 앱은 로그인 유지 토큰을 기기의 키체인에, 고른 팀·밴픽 진행 상황·실시간 밴픽에서 같은 기기를 알아보는 임의 번호를 앱 저장소에 두며, 앱을 지우면 함께 지워집니다. 광고나 외부 분석·추적 도구는 쓰지 않습니다. 서비스를 고치기 위해 LolBan 서버에서 직접 이용 통계를 만듭니다. 이를 위해 브라우저 저장소(iOS 앱은 앱 저장소, iCloud 백업 제외)에 무작위 번호 하나와 보내기 전 잠깐 모아 두는 기록을 둡니다. 서버가 수집을 켜지 않았을 때는 번호를 만들지 않습니다. 웹은 「설정 → 이 브라우저 → 이용 통계 보내기」, iOS 앱은 「더보기 → 이용 통계 보내기」를 끄면 모아 둔 기록을 지우고 더 보내지 않으며, 다른 기능은 그대로 쓸 수 있습니다. 브라우저에서 추적 거부 설정(Global Privacy Control)을 켜면 웹은 보내지 않습니다.</p>
 
 <h2>10. 개인정보 보호책임자</h2>
 <p>개인정보 보호책임자: Seongwon Seo · 연락처: <a href="mailto:contact@sentrixlink.kr">contact@sentrixlink.kr</a><br>개인정보 침해 신고·상담은 개인정보침해신고센터(국번 없이 118, privacy.kisa.or.kr), 개인정보분쟁조정위원회(1833-6972, www.kopico.go.kr)에도 할 수 있습니다.</p>
 
 <h2>11. 처리방침의 변경</h2>
 <p>이 처리방침을 바꾸면 시행 7일 전부터 서비스 화면에 알립니다. 이전 처리방침은 이 페이지 아래에 남겨 둡니다.</p>
-<p class="muted">변경 이력 · 2026-11-21: iOS 앱과 Apple로 로그인을 추가하며 적용 범위·로그인 서비스·기기 저장 내용을 반영. · 2026-11-19(추가): 팀원 포지션 선택과 같은 팀 팀원끼리 닉네임·포지션 표시를 반영. · 2026-11-19: 구글·네이버 로그인과 초대 코드 팀 참여를 추가하며 로그인 정보(해시한 회원 번호·닉네임·소속 팀) 처리를 반영. 처음 게시. 같은 날 등록 선수의 게임 기록 요약을 공개 자료 파일에서 서버 보관(팀 열쇠가 있어야 받음)으로 옮기고 그 내용을 반영(정보주체 보호를 넓히는 변경).</p>
+<p class="muted">변경 이력 · 2026-12-19(이용 통계 수집은 2026-12-27 이후 시작): 서비스 개선을 위한 이용 통계(연 화면·주요 기능 단계·들어온 곳, 원본 90일 보관)와 남용 방지용 하루 주소 해시, 끄는 방법을 추가. · 2026-11-21: iOS 앱과 Apple로 로그인을 추가하며 적용 범위·로그인 서비스·기기 저장 내용을 반영. · 2026-11-19(추가): 팀원 포지션 선택과 같은 팀 팀원끼리 닉네임·포지션 표시를 반영. · 2026-11-19: 구글·네이버 로그인과 초대 코드 팀 참여를 추가하며 로그인 정보(해시한 회원 번호·닉네임·소속 팀) 처리를 반영. 처음 게시. 같은 날 등록 선수의 게임 기록 요약을 공개 자료 파일에서 서버 보관(팀 열쇠가 있어야 받음)으로 옮기고 그 내용을 반영(정보주체 보호를 넓히는 변경).</p>
 
 <section class="en" lang="en">
 <h2>Privacy Policy (English summary)</h2>
-<p>LolBan is a free pick/ban preparation tool for amateur League of Legends teams. Live pick/ban works without signing in; team features require signing in with Google, Naver or Apple (on the website and in the lolban iOS app), for which we keep only the provider name, a SHA-256 hash of the provider's member ID, a nickname if you consent, your teams, and a hashed sign-in token (30 days) — no email, name or phone number. We process only what the service needs: Riot IDs that a team registers, public match data for those players obtained through the official Riot Games API (only the registered player's own portion of each match; other participants are not stored or shown), private team data (feedback notes, self-assessed champion pools; protected by a team key stored only as a hash), and short-lived hashed IP addresses for abuse prevention (15 minutes). Team data and match summaries are stored with Cloudflare, Inc. and can be read only with that team's key; the website files are hosted by GitHub, Inc. Both are service processors in the United States. We use no cookies, ads, analytics or payments. You can request access, correction, deletion or suspension of processing, or ask for the source of data about you, by contacting <a href="mailto:contact@sentrixlink.kr">contact@sentrixlink.kr</a>.</p>
+<p>LolBan is a free pick/ban preparation tool for amateur League of Legends teams. Live pick/ban works without signing in; team features require signing in with Google, Naver or Apple (on the website and in the lolban iOS app), for which we keep only the provider name, a SHA-256 hash of the provider's member ID, a nickname if you consent, your teams, and a hashed sign-in token (30 days) — no email, name or phone number. We process only what the service needs: Riot IDs that a team registers, public match data for those players obtained through the official Riot Games API (only the registered player's own portion of each match; other participants are not stored or shown), private team data (feedback notes, self-assessed champion pools; protected by a team key stored only as a hash), and short-lived hashed IP addresses for abuse prevention (15 minutes). Team data and match summaries are stored with Cloudflare, Inc. and can be read only with that team's key; the website files are hosted by GitHub, Inc. Both are service processors in the United States. We use no cookies, ads, third-party analytics or payments. To improve the service, LolBan's own server keeps usage statistics (screens opened, feature steps such as pick/ban, team and scrim board, the referring domain or utm tag, device type and app version) tied only to a hash of a random number created in your browser or app, re-salted every 90 days; raw records are deleted after 90 days. You can turn this off in Settings → This browser → Send usage statistics (web) or More → Send usage statistics (iOS app), and the web app does not send it when Global Privacy Control is on. (Effective 2026-12-19; collection starts no earlier than 2026-12-27.) You can request access, correction, deletion or suspension of processing, or ask for the source of data about you, by contacting <a href="mailto:contact@sentrixlink.kr">contact@sentrixlink.kr</a>.</p>
 </section>
 </main>
 </body>

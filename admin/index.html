@@ -13,7 +13,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#0D0D0F;--panel:#17171A;--panel2:#1F1F23;--text:#F2F2F4;--muted:#A9AAB0;--dim:#74757E;--line:#2A2A30;--bar:#9C8CFF;--bar2:#5E52A8;--good:#4FD68C;--bad:#FF5468}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 20px 60px}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 header h1{font-size:20px;margin:0;letter-spacing:-.02em}header small{color:var(--dim)}
 .sp{flex:1}
@@ -71,6 +71,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .tl{display:grid;gap:0;margin:0;padding:0;list-style:none}.tl li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.tl li:first-child{border-top:0}.tl time{color:var(--dim);font-variant-numeric:tabular-nums}
 .sub{font-size:13px;font-weight:800;margin:4px 0 0}
 .ok{color:var(--good);font-weight:700}.no{color:var(--dim)}
+/* 이용 통계(12-19 ANALYTICS U4): 흐름 단계 막대 · 유입별 전환 · 화면별 이탈. 표 머리와 내용은 모두 가운데 */
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.st{display:grid;grid-template-columns:112px minmax(0,1fr) 118px;gap:10px;align-items:center;height:34px}.st span{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .t{height:12px;background:var(--panel2);border-radius:0 4px 4px 0;overflow:hidden}.st .t i{display:block;height:12px;background:var(--bar);border-radius:0 4px 4px 0}
+.st b{text-align:right;font-variant-numeric:tabular-nums}.st b small{color:var(--dim);font-weight:600;margin-left:4px}
+table.ct th,table.ct td{text-align:center}table.ct td{font-variant-numeric:tabular-nums;font-weight:600}table.ct tr:last-child td{border-bottom:0}table.ct th{cursor:default}
+table.ct td.nm{white-space:normal;word-break:break-all}
+.users th,.users td{text-align:center}
+@media (max-width:1100px){.g3,.g21{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}}
+@media (max-width:760px){.g2{grid-template-columns:minmax(0,1fr)}.st{grid-template-columns:96px minmax(0,1fr) 108px}}
 @media (max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}.det{position:static}}
 @media (max-width:760px){.wrap{padding:16px 16px 48px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:22px}.btn,.seg button{min-height:40px}.find{min-width:0;width:100%}}
 </style>
@@ -87,7 +97,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   let sess = ""; try { sess = localStorage.getItem("lolban.sess.v1") || ""; } catch (e) { sess = ""; }
   // 12-05: 탭 셋 — 이용 현황 · 고객문의(사용자 12-04 「마스터콘솔에 고객문의 탭」) · 팀(12-05 「팀 만들어서 팀원 초대했는지, 팀 안을 볼 수 있게」)
   const TAB0 = { "#inq": "inq", "#teams": "teams" }[location.hash] || "stats";
-  const S = { tab: TAB0, days: 30, sort: "last", dir: -1, q: "", data: null,
+  const S = { tab: TAB0, days: 30, plat: "all", sort: "last", dir: -1, q: "", data: null,
     inq: null, iq: "", iflt: "all", isel: "", idraft: {}, ibusy: false, imsg: "",
     teams: null, tq: "", tflt: "all", tsort: "created", tdir: -1, tsel: "", tdet: null, tbusy: false };
   const KIND = { slow: "느리거나 끊겨요", data: "전적·데이터가 이상해요", error: "오류가 나요", idea: "기능 제안", etc: "기타" };
@@ -104,7 +114,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   async function load() {
     if (!sess) { app.innerHTML = `<div class="msg"><b>로그인이 필요합니다</b><p>롤벤에서 마스터 계정으로 로그인한 뒤 다시 열어 주세요.</p><a class="btn" href="/">롤벤으로 가서 로그인</a></div>`; return; }
     try {
-      const r = await fetch(`${WURL}/admin/console?days=${S.days}`, { headers: { "X-Session": sess }, cache: "no-store", credentials: "omit" });
+      const r = await fetch(`${WURL}/admin/console?days=${S.days}&plat=${S.plat}`, { headers: { "X-Session": sess }, cache: "no-store", credentials: "omit" });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { app.innerHTML = `<div class="msg"><b>로그인이 끝났습니다</b><p>롤벤에서 다시 로그인해 주세요.</p><a class="btn" href="/">롤벤으로</a></div>`; return; }
       if (r.status === 403) { app.innerHTML = `<div class="msg"><b>마스터 계정만 볼 수 있습니다</b><p>지금 로그인한 계정은 마스터 계정이 아닙니다. 마스터 계정으로 다시 로그인해 주세요.</p><a class="btn" href="/">롤벤으로</a></div>`; return; }
@@ -127,6 +137,34 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     const max = list[0][1] || 1;
     return `<div class="rows">${list.slice(0, 12).map(([k, v]) => `<div class="row"><div class="l" style="--w:${(v / max) * 100}%" title="${esc(fmt ? fmt(k) : k)}"><span>${esc(fmt ? fmt(k) : k)}</span></div><b>${n(v)}</b></div>`).join("")}</div>`;
   }
+  // ---------- 이용 통계(흐름·유입별 전환·화면별 이탈) ----------
+  const FLOW = {
+    draft: ["밴픽 흐름", "방문자 기준", { visit: "방문", board: "밴픽 화면", draft: "첫 밴·픽", game: "한 게임 끝", series: "시리즈 끝" }],
+    team: ["팀 흐름", "방문자 기준", { visit: "방문", lview: "로그인 화면", login: "로그인", team: "팀 만들기·들어가기", tuse: "팀 기능 첫 사용" }],
+    scrim: ["내전 구인 흐름", "구인 화면 기준", { slist: "구인 화면", sopen: "글 열기", scontact: "연락하기", spost: "글 쓰기" }],
+  };
+  const SCREEN = { home: "홈", "draft.board": "실시간 밴픽", "draft.series": "시리즈 기록", "team.home": "우리 팀", "team.pool": "챔프폭", "team.notes": "피드백 노트",
+    "scrim.list": "내전 구인", "scrim.detail": "구인 글", "scrim.write": "구인 글쓰기", "auth.login": "로그인", "settings.browser": "설정 · 이 브라우저", "team.start": "팀 만들기·들어가기",
+    "settings.home": "설정", "study.home": "공부자료", "enemy.home": "상대 분석", "team.import": "명단 등록", "more.menu": "더보기" };
+  const PLAT_T = { all: "", web: "웹 · ", ios: "iOS 앱 · " };
+  const pct = (a, b) => { if (!b) return "-"; const v = (a / b) * 100; return (v >= 10 || v === 0 ? Math.round(v) : v.toFixed(1)) + "%"; };
+  const NONE = `<div class="empty">이 기간에 기록이 없어요</div>`;
+  function flowCard(u, k) {
+    const [title, base, lab] = FLOW[k], steps = (u && u.flows && u.flows[k]) || Object.keys(lab).map((key) => ({ key, n: 0 }));
+    const top = steps[0].n;
+    return `<div class="card"><h2>${title}<small>${S.days}일 · ${PLAT_T[S.plat]}${base}</small></h2>${top ? steps.map((x) => `<div class="st"><span title="${esc(lab[x.key])}">${esc(lab[x.key])}</span><span class="t"><i style="width:${Math.min(100, (x.n / top) * 100)}%"></i></span><b>${n(x.n)}<small>${pct(x.n, top)}</small></b></div>`).join("") : NONE}</div>`;
+  }
+  function usageCards(u) {
+    const src = ((u && u.sources) || []).slice(0, 7), ex = ((u && u.exits) || []).slice(0, 7);
+    const empty = (c) => `<tr><td colspan="${c}" class="empty" style="font-weight:400">이 기간에 기록이 없어요</td></tr>`;
+    return `<div class="grid g3">${flowCard(u, "draft")}${flowCard(u, "team")}${flowCard(u, "scrim")}</div>
+    <div class="grid g21">
+      <div class="card"><h2>들어온 곳별 전환<small>${S.days}일 · ${PLAT_T[S.plat]}방문자 많은 순</small></h2><div class="tbl"><table class="ct"><thead><tr><th>들어온 곳</th><th>방문자</th><th>밴픽 시작</th><th>로그인</th><th>팀</th><th>밴픽 시작 비율</th></tr></thead><tbody>
+        ${src.length ? src.map((x) => `<tr><td class="nm">${esc(x.label)}</td><td>${n(x.visit)}</td><td>${n(x.draft)}</td><td>${n(x.login)}</td><td>${n(x.team)}</td><td>${pct(x.draft, x.visit)}</td></tr>`).join("") : empty(6)}</tbody></table></div></div>
+      <div class="card"><h2>화면별 이탈<small>${S.days}일 · ${PLAT_T[S.plat]}세션</small></h2><div class="tbl"><table class="ct"><thead><tr><th>화면</th><th>본 세션</th><th>마지막 화면</th><th>이탈률</th></tr></thead><tbody>
+        ${ex.length ? ex.map((x) => `<tr><td class="nm">${esc(SCREEN[x.screen] || x.screen)}</td><td>${n(x.sess)}</td><td>${n(x.exits)}</td><td>${pct(x.exits, x.sess)}</td></tr>`).join("") : empty(4)}</tbody></table></div></div>
+    </div>`;
+  }
   const within = (s, days) => { if (!s) return false; const t = Date.parse(s.replace(" ", "T") + ":00+09:00"); return t && Date.now() - t < days * 864e5; };
 
   function head() {
@@ -138,6 +176,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
         <button role="tab" data-tab="inq" aria-selected="${S.tab === "inq"}">고객문의${nNew ? ` <span class="badge" aria-label="새 문의 ${nNew}건">${nNew}</span>` : ""}</button>
         <button role="tab" data-tab="teams" aria-selected="${S.tab === "teams"}">팀</button>
       </div><small>${new Date(at).toLocaleString("ko-KR")} 기준</small><span class="sp"></span>
+      ${S.tab === "stats" ? `<div class="seg" role="group" aria-label="플랫폼">${[["all", "전체"], ["web", "웹"], ["ios", "iOS 앱"]].map(([k, t]) => `<button data-plat="${k}" aria-pressed="${S.plat === k}">${t}</button>`).join("")}</div>` : ""}
       ${S.tab === "stats" ? `<div class="seg" role="group" aria-label="기간">${[7, 30, 90].map((x) => `<button data-days="${x}" aria-pressed="${S.days === x}">${x}일</button>`).join("")}</div>` : ""}
       <button class="btn" id="re">새로 고침</button><a class="btn" href="/">롤벤으로</a></header>`;
   }
@@ -160,7 +199,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
       <div class="kpi"><span>7일 방문</span><b>${n(sum(last7, "hits"))}</b><i>하루 방문자 합 ${n(sum(last7, "uv"))}</i></div>
       <div class="kpi"><span>팀</span><b>${n(d.teams)}</b><i><a href="#teams" data-tab="teams">팀 보기</a> · 내전 구인 글 ${d.scrim == null ? "-" : n(d.scrim)}</i></div>
     </div>
-    <div class="grid">
+    ${usageCards(d.usage)}
+    <div class="grid g2">
       <div class="card"><h2>하루 방문자<small>최근 ${S.days}일 · 같은 브라우저는 하루 1명</small></h2>${chart(days, "uv", "방문자")}</div>
       <div class="card"><h2>하루 로그인<small>최근 ${S.days}일 · 공급자 합계</small></h2>${chart(days.map((x) => ({ ...x, lg: Object.values(x.login || {}).reduce((a, b) => a + b, 0) })), "lg", "로그인")}</div>
     </div>
@@ -173,11 +213,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
       <div class="card"><h2>로그인 횟수<small>${S.days}일 · 신규 가입 ${n(merge(days, "signup").reduce((a, x) => a + x[1], 0))}</small></h2>${bars(merge(days, "login"), (k) => PROV[k] || k)}</div>
     </div>
     <div class="card"><h2>이용자<small>${n(list.length)}명${q ? ` · 「${esc(S.q)}」` : ""} · 이메일·전화번호는 받지 않음</small><span class="sp"></span><input class="find" id="find" placeholder="닉네임·팀·번호 찾기" value="${esc(S.q)}" aria-label="이용자 찾기"></h2>
-      <div class="tbl"><table><thead><tr>${th("nick", "닉네임")}${th("provider", "로그인")}${th("created", "가입")}${th("last", "최근 로그인")}${th("teams", "팀")}<th>사용자 번호</th></tr></thead><tbody>
+      <div class="tbl"><table class="users"><thead><tr>${th("nick", "닉네임")}${th("provider", "로그인")}${th("created", "가입")}${th("last", "최근 로그인")}${th("teams", "팀")}<th>사용자 번호</th></tr></thead><tbody>
       ${list.slice(0, 500).map((u) => `<tr><td>${esc(u.nick || "(이름 없음)")}${u.uid === d.me ? ` <span class="pv">나</span>` : ""}</td><td><span class="pv">${esc(PROV[u.provider] || u.provider || "-")}</span></td><td>${esc(u.created)}</td><td>${esc(u.last)}</td>
         <td class="t">${u.teams.length ? u.teams.map((t) => `${esc(t.name)}${t.owner ? " (팀장)" : ""} · ${t.members}명`).join("<br>") : "-"}</td><td><code>${esc(u.uid)}</code></td></tr>`).join("")}
       </tbody></table></div>${list.length > 500 ? `<p class="note">500명까지 보입니다. 찾기로 좁혀 주세요.</p>` : ""}</div>
-    <p class="note">방문은 페이지를 열 때 한 번 셉니다(웹). 방문자 수는 브라우저마다 만든 무작위 번호를 하루 단위 해시로만 세며 IP·쿠키는 쓰지 않습니다. 하루 합계는 90일 보관. iOS 앱 방문은 다음 앱 업데이트부터 들어옵니다.</p>`;
+    <p class="note">${d.usage && d.usage.collect === false ? "이용 통계 수집이 꺼져 있어요(서버 USAGE_COLLECT). 흐름·유입별 전환·화면별 이탈은 켠 뒤부터 쌓여요. " : ""}${d.usage && d.usage.saltInRange ? `${+d.usage.saltFrom.slice(5, 7)}월 ${+d.usage.saltFrom.slice(8, 10)}일에 기기 해시가 바뀌어 이 기간에는 같은 기기가 두 번 셀 수 있어요. ` : ""}흐름·유입별 전환·화면별 이탈은 이용 통계(기기마다 무작위 번호의 해시, 90일 보관, 5분마다 새로 계산)로 셉니다. 플랫폼 고르기는 이 세 가지에만 적용돼요. 방문은 페이지를 열 때 한 번 셉니다(웹). 방문자 수는 브라우저마다 만든 무작위 번호를 하루 단위 해시로만 세며 IP·쿠키는 쓰지 않습니다. 하루 합계는 90일 보관. iOS 앱 방문은 다음 앱 업데이트부터 들어옵니다.</p>`;
   }
 
   // ---------- 고객문의 ----------
@@ -335,6 +375,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
     const tfl = e.target.closest("[data-tflt]"); if (tfl) { S.tflt = tfl.dataset.tflt; render(); return; }
     const ts = e.target.closest("[data-tsort]"); if (ts) { const k = ts.dataset.tsort; S.tdir = S.tsort === k ? -S.tdir : k === "name" || k === "owner" ? 1 : -1; S.tsort = k; render(); return; }
     const b = e.target.closest("[data-days]"); if (b) { S.days = +b.dataset.days; load(); return; }
+    const pb = e.target.closest("[data-plat]"); if (pb) { S.plat = pb.dataset.plat; load(); return; }
     if (e.target.closest("#re")) { if (S.tab === "inq") loadInq(); else if (S.tab === "teams") loadTeams(); else load(); return; }
     const h = e.target.closest("[data-sort]"); if (h) { const k = h.dataset.sort; S.dir = S.sort === k ? -S.dir : k === "nick" || k === "provider" ? 1 : -1; S.sort = k; render(); }
   });

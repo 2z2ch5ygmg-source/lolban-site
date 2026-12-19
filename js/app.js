@@ -75,6 +75,18 @@
   }
   if (SESS && AUTH.spaces.length) SPACE = loginSpace();
   const WURL = () => (window.RECENT_LIVE_URL || "").replace(/\/$/, "");
+  // 이용 통계(12-19 ANALYTICS U4): 화면·밴픽·팀·내전 구인 단계를 묶어서 /stat/ev로(js/usage.js). 끄기는 설정 › 이 브라우저, GPC면 안 보냄
+  const UG = window.LolbanUsage ? window.LolbanUsage.create({ storage: localStorage, url: WURL, fetch: (u, x) => fetch(u, x),
+    beacon: navigator.sendBeacon ? (u, b) => navigator.sendBeacon(u, new Blob([b], { type: "text/plain" })) : null,
+    platform: () => (window.matchMedia("(display-mode: standalone)").matches || new URLSearchParams(location.search).get("src") === "app" ? "pwa" : "web"),
+    gpc: () => navigator.globalPrivacyControl === true, src: () => window.LolbanUsage.webSrc(location.search, document.referrer) }) : null;
+  const usage = (name, props) => { try { if (UG) UG.track(name, props); } catch (e) { /* 통계만 빠짐 */ } };
+  // 팀 기능 첫 사용(이 브라우저에서 처음 한 번만): pool·notes·import·live
+  const usageFirst = (feature) => { try { const k = "lolban.usage.tfu", m = JSON.parse(localStorage.getItem(k) || "{}"); if (m[feature] || !UG || !UG.enabled()) return; m[feature] = 1; localStorage.setItem(k, JSON.stringify(m)); usage("team_first_use", { feature }); } catch (e) { /* 무시 */ } };
+  if (UG) { const lp = (() => { try { const v = sessionStorage.getItem("lolban.usage.lp") || ""; sessionStorage.removeItem("lolban.usage.lp"); return v; } catch (e) { return ""; } })();
+    if (JUST_LOGGED) usage("login_success", ["google", "naver", "apple", "kakao"].includes(lp) ? { method: lp } : null);
+    const bye = () => { try { UG.flush(true); } catch (e) { /* 무시 */ } };
+    window.addEventListener("pagehide", bye); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") bye(); }); }
   const spaceQ = () => (SPACE ? `space=${encodeURIComponent(SPACE.id)}` : "");
   // 팀 자료 요청: 공간·열쇠를 붙이고, 401이면 열쇠가 바뀐 것으로 표시
   async function wfetch(path, opts) {
@@ -537,7 +549,7 @@
     try { history.replaceState(null, "", want + location.search + location.hash); } catch (e) { /* 주소만 그대로 */ }
     if (typeof turnTitle === "function") turnTitle();
   }
-  const GUEST_TABS = ["live", "our", "scrim", "vision"];   // vision = 공부자료(11-24 사용자: 비회원에게도 엶)   // scrim = 5:5 내전 구인(11-24: 로그인 없이도 봄·씀)   // our = 로그인·팀 만들기 화면
+  const GUEST_TABS = ["live", "our", "scrim", "vision", "settings"];   // settings(12-19): 팀 없는 사람도 설정 › 이 브라우저(이용 통계 끄기)까지는 열림   // vision = 공부자료(11-24 사용자: 비회원에게도 엶)   // scrim = 5:5 내전 구인(11-24: 로그인 없이도 봄·씀)   // our = 로그인·팀 만들기 화면
   const SIDE_MENU = [["our", "home", "홈"], ["live", "draft", "실시간 밴픽"], ["scrim", "scrim", "내전 구인"], ["vision", "vision", "공부자료"], ["notes", "note", "피드백 노트"], ["alts", "scout", "부계정 찾기"], ["pts", "mastery", "점수 기준표"]];
   // ---------- 왼쪽 메뉴(가이드) — 11-26 사용자: 유튜브처럼 + 「홈은 펼침 고정, 탭에 들어가면 접힘, 왼쪽 끝을 잡아 당기면 나옴」 ----------
   // · 홈: 펼친 메뉴(280) 고정(☰ 자리는 비워 둠 — 로고가 움직이지 않게)
@@ -2676,7 +2688,7 @@
       if (!res.ok || d.status !== "ok") throw new Error(d.reason || "HTTP " + res.status);
       const ws = new WebSocket(`${WURL().replace(/^http/, "ws")}/draft/ws?space=${encodeURIComponent(SPACE.id)}&t=${encodeURIComponent(d.ticket)}`);
       LIVE.ws = ws;
-      ws.onopen = () => { LIVE.retry = 0; ws.send(JSON.stringify({ t: "hello", cid: CID, name: liveName() })); };
+      ws.onopen = () => { LIVE.retry = 0; usageFirst("live"); ws.send(JSON.stringify({ t: "hello", cid: CID, name: liveName() })); };
       ws.onmessage = (ev) => liveMsg(ev.data);
       ws.onclose = (ev) => { if (LIVE.ws === ws) LIVE.ws = null; if (ev && ev.code === 4003) { LIVE.status = "off"; liveBarUpdate(); loadMe(); return; } liveRetry(); };
       LIVE.connecting = false;
@@ -3735,6 +3747,11 @@
         <span class="sd-btns"><button class="soft-b" data-act="lgout">로그아웃</button><button class="nc-a del" data-act="lgdel">탈퇴</button></span>
         <p class="help">탈퇴하면 로그인 정보와 소속이 지워지고, 혼자 있는 팀은 팀 자료까지 지워집니다</p>${AUTH.msg ? `<p class="help lg-msg" role="status">${esc(AUTH.msg)}</p>` : ""}`
       : `<p class="help">로그인하지 않았습니다</p><span class="sd-btns"><button class="tab n-new" data-tab="our">로그인</button></span>`;
+    const browserCard = `<section class="sd-card"><h3>이 브라우저</h3><p class="help">밴픽 진행·저장한 밴픽·팀 공간 열쇠·화면 상태는 이 브라우저에만 있습니다. 다른 기기는 초대 링크로 들어오면 팀 자료를 같이 봅니다.</p>
+        <span class="sd-btns"><button class="soft-b bad" data-act="wipe">데이터 초기화</button><small class="dim">팀 없는 상태로 · 서버의 팀 자료는 그대로</small></span>
+        ${usageRow(true)}</section>`;
+    // 팀 없는 사람(12-19): 이 브라우저·계정만
+    if (guest()) return `<div class="home settings-only"><div class="set-cards">${browserCard}<section class="sd-card"><h3>계정</h3>${acct}</section></div></div>`;
     const right = `<div class="set-cards">
       <section class="sd-card"><h3>분석 기준</h3><b class="sd-sub">티어 기준</b>
         <div class="seg" role="group" aria-label="티어 기준">${Object.entries(QUEUE_TXT).map(([k, [n]]) => `<button data-act="setq" data-v="${k}" aria-pressed="${CFG.queue === k}">${n}</button>`).join("")}</div>
@@ -3745,8 +3762,7 @@
         <b class="sd-sub">대회 준비 시작일</b>${prepHtml(window.RECENT)}<p class="help">이 날짜부터 한 판을 연습으로 셈</p></section>
       <section class="sd-card"><h3>명단</h3><p class="help">우리 팀·상대 팀 전체 명단(계정·부계정·챔프폭)을 엑셀 한 시트로 내려받습니다. 상대 팀 등록은 왼쪽 「상대 팀」 옆 ＋에서</p>
         <span class="sd-btns"><button class="soft-b" data-act="export">${lbi("note", 16)}전체 명단 엑셀 내보내기</button></span></section>
-      <section class="sd-card"><h3>이 브라우저</h3><p class="help">밴픽 진행·저장한 밴픽·팀 공간 열쇠·화면 상태는 이 브라우저에만 있습니다. 다른 기기는 초대 링크로 들어오면 팀 자료를 같이 봅니다.</p>
-        <span class="sd-btns"><button class="soft-b bad" data-act="wipe">데이터 초기화</button><small class="dim">팀 없는 상태로 · 서버의 팀 자료는 그대로</small></span></section>
+      ${browserCard}
       <section class="sd-card"><h3>계정</h3>${acct}</section></div>`;
     return `<div class="home settings-only">${right}</div>`;
   }
@@ -3797,6 +3813,13 @@
   // 모드별로 쓰는 최고 티어 칸: 2년 내 최고 = ps·pf, 이번 시즌 최고 = ts·tf
   const MODE_KEY = { peak: "p", season: "t" };
   const QUEUE_TXT = { both: ["솔랭+자랭", "솔로랭크·자유랭크 중 높은 티어, 두 큐 랭크 전적을 모두"], solo: ["솔랭만", "솔로랭크 티어와 솔로랭크 전적만"], flex: ["자랭만", "자유랭크 티어와 자유랭크 전적만"] };
+  // 이용 통계 스위치(기본 켜짐): 끄면 이 브라우저의 큐를 비우고 보내지 않음. GPC가 켜진 브라우저는 늘 꺼짐
+  const usageOn = () => !!(UG && UG.enabled());
+  const usageNote = () => (UG && UG.gpc() ? "브라우저의 추적 거부 설정(GPC)을 따라 보내지 않아요" : "어떤 화면·기능을 쓰는지 롤벤 서버에만 보내요. 이름·입력한 글자는 보내지 않아요");
+  // 서버 수집이 꺼져 있으면(정책 머리 없음) 스위치 줄을 통째로 숨김(12-19 RV H1)
+  const usageRow = (pc) => (UG && UG.policyOn() ? (pc ? `<div class="us-row"><div><b>이용 통계 보내기</b><small class="dim">${usageNote()}</small></div>${usageSwitch()}</div>`
+    : `<div class="set-row"><div class="set-l"><b>이용 통계 보내기</b><span class="help">${usageNote()}</span></div>${usageSwitch()}</div>`) : "");
+  const usageSwitch = () => `<button class="us-sw" role="switch" data-act="usagesw" aria-checked="${usageOn()}" aria-label="이용 통계 보내기" ${UG && !UG.gpc() ? "" : "disabled"}><i aria-hidden="true"></i></button>`;
   const SET_SECS = [["space", "우리 팀·초대"], ["basis", "분석 기준"], ["teams", "선수·챔프폭"], ["browser", "이 브라우저"]];
   // ---------- 핵심 흐름(11-19): 팀 만들기 → 팀원 초대 링크 → 상대 팀 등록 이 한눈에 ----------
   // 라이엇 로그인(RSO)은 Riot 승인 뒤 1단계에 들어간다. 지금 1단계는 「팀 만들기(라이엇 계정 본인 확인)」.
@@ -3843,7 +3866,7 @@
     try { const d = await (await fetch(`${WURL()}/auth/providers`, { cache: "no-store", credentials: "omit" })).json(); AUTH.providers = d.status === "ok" ? d.providers : []; } catch (e) { AUTH.providers = []; }
     if (guest() || S.tab === "settings" || S.tab === "team" || S.tab === "our") render();
   }
-  function startLogin(p) { location.href = `${WURL()}/auth/${p}/start?ret=${encodeURIComponent(HOME_URL())}`; }
+  function startLogin(p) { try { sessionStorage.setItem("lolban.usage.lp", p); } catch (e) { /* 무시 */ } location.href = `${WURL()}/auth/${p}/start?ret=${encodeURIComponent(HOME_URL())}`; }
   // ---- 팀원 포지션(11-19 사용자 요청): 초대 코드로 들어오면 내 포지션 고르기, 우리 팀 화면에 팀원·포지션 ----
   const MROLE = [["T", "탑"], ["J", "정글"], ["M", "미드"], ["A", "원딜"], ["S", "서폿"], ["sub", "후보"], ["coach", "코치"]];
   const mroleKo = (r) => (MROLE.find(([k]) => k === r) || [, "미정"])[1];
@@ -3908,7 +3931,7 @@
   // 데이터 초기화(11-23 사용자): 이 브라우저의 lolban 자료(밴픽 진행·저장한 밴픽·챔프폭 입력·명단 사본·팀 연결·화면 상태)를 지우고
   //  팀 없는 상태로 다시 연다. 서버의 팀 자료는 그대로(로그인했으면 「내 팀」에서 다시 열 수 있음). 탈퇴 뒤에는 로그인 정보까지 지움
   function wipeAll(msg, signOut) {
-    const keep = ["lolban.theme", "lolban.cid.v1", "lolban.reset.v1", "lolban.a2hs.v1"].concat(signOut ? [] : [KEY_SESS, KEY_AUTH]);
+    const keep = ["lolban.theme", "lolban.cid.v1", "lolban.reset.v1", "lolban.a2hs.v1", "lolban.usage.off"].concat(signOut ? [] : [KEY_SESS, KEY_AUTH]);
     try {
       Object.keys(localStorage).filter((k) => (k.startsWith("sentrix-draft") || k.startsWith("lolban.")) && !keep.includes(k)).forEach((k) => localStorage.removeItem(k));
       if (SESS && !signOut) localStorage.setItem("lolban.space.v1", "none");
@@ -3940,9 +3963,10 @@
       if (a === "lgnew") { const d = await authPost("team/create", { name: v("lgTeam") }); try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ }
         // 12-12: 팀만 만들고 초대 코드를 따로 안 눌러 팀원을 못 부르던 것(팀 9개 중 살아 있는 코드 1개) → 만들 때 코드도 같이
         const cd = d.space.code ? { code: d.space.code } : await authPost("team/code", { space: d.space.id }).catch(() => null);   // 새 서버는 만들 때 코드를 같이 줌
+        usage("team_create");
         AUTH.msg = cd ? `「${d.space.name}」 팀을 만들었습니다 — 초대 코드 ${cd.code}를 팀 단톡방에 보내세요` : `「${d.space.name}」 팀을 만들었습니다 — 초대 코드를 만들어 팀원에게 보내세요`; }
       else if (a === "lgjoin") { const all = String(v("lgCode") || "").toUpperCase().match(/(?<![A-Z0-9])[A-Z0-9]{6}(?![A-Z0-9])/g) || [];   // 안내 글째 붙여 넣어도 코드만(11-19)
-        const d = await authPost("team/join", { code: all.length ? all[all.length - 1] : v("lgCode") }); TM2.list = null; try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ } AUTH.msg = `「${d.space.name}」 팀에 들어왔습니다`; }
+        const d = await authPost("team/join", { code: all.length ? all[all.length - 1] : v("lgCode") }); TM2.list = null; try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ } AUTH.msg = `「${d.space.name}」 팀에 들어왔습니다`; usage("team_join"); }
       else if (a === "lgcode") { const d = await authPost("team/code", { space: SPACE.id }); AUTH.msg = `새 초대 코드 ${d.code} — ${d.exp}까지`; }
       else if (a === "lgleave") { const me1 = (AUTH.spaces || []).find((x) => x.id === SPACE.id) || {}; if (!confirm(me1.owner && (me1.members || 1) <= 1 ? `「${SPACE.name}」에 혼자 남아 있어 나가면 팀과 팀 자료(명단·노트·세트 결과 등)가 모두 지워집니다. 되돌릴 수 없습니다. 나갈까요?` : `「${SPACE.name}」 팀에서 나갈까요?`)) { AUTH.busy = false; render(); return; } await authPost("team/leave", { space: SPACE.id }); try { localStorage.removeItem("lolban.space.v1"); } catch (e) { /* 무시 */ } SPACE = null; AUTH.msg = "팀에서 나왔습니다"; }
       else if (a === "lgdel") { if (!confirm("탈퇴할까요? 로그인 정보와 소속이 지워지고, 혼자 있는 팀은 팀 자료까지 지워집니다. 되돌릴 수 없습니다.")) { AUTH.busy = false; render(); return; } await authPost("delete", {}); AUTH.busy = false; wipeAll("탈퇴했습니다 — 로그인 정보와 이 브라우저 자료를 지웠습니다", true); return; }
@@ -4149,7 +4173,7 @@
     try {
       const d = await authPost("team/join", { code: all[all.length - 1] });
       try { localStorage.setItem("lolban.space.v1", d.space.id); } catch (e) { /* 이번만 */ }
-      Object.assign(JP, { open: false, val: "", msg: "", busy: false }); TM2.list = null;
+      Object.assign(JP, { open: false, val: "", msg: "", busy: false }); TM2.list = null; usage("team_join");
       await loadMe();
       toast(`「${d.space.name}」 팀에 들어왔습니다 — 다른 팀으로는 사람+ 버튼에서 바로 바꿀 수 있습니다`);
     } catch (e) { JP.busy = false; JP.msg = e.message || String(e); render(); }
@@ -4231,7 +4255,8 @@
     render();
   }
   function renderSettings() {
-    const key = SET_SECS.some(([k]) => k === S.ui.setSec) ? S.ui.setSec : "space";
+    const secs = guest() ? SET_SECS.filter(([k]) => k === "browser") : SET_SECS;   // 팀 없는 사람(12-19): 이 브라우저만
+    const key = secs.some(([k]) => k === S.ui.setSec) ? S.ui.setSec : secs[0][0];
     const ourT = team(S.ourTeam);
     const enemies = S.teams.filter((t) => !t.solo && t.id !== S.ourTeam);
     const sec = {
@@ -4254,10 +4279,11 @@
           <span class="set-inline"><button class="btn sm" data-act="export">엑셀 내보내기</button><button class="btn sm" data-act="import">엑셀 불러오기</button></span></div>`,
       browser: () => `<h3>이 브라우저</h3>
         <div class="set-row"><div class="set-l"><b>저장한 것</b><span class="help">밴픽 진행·저장한 밴픽·팀 공간 열쇠·화면 상태는 이 브라우저에만 있습니다. 다른 기기는 초대 링크로 팀 공간에 들어오면 팀 자료를 같이 봅니다.</span></div></div>
-        <div class="set-row"><div class="set-l"><b>데이터 초기화</b><span class="help">이 브라우저 자료를 모두 지우고 팀 없는 상태로 돌아갑니다. 서버의 팀 자료는 그대로입니다.</span></div><button class="btn sm ghost" data-act="wipe">데이터 초기화</button></div>`,
+        <div class="set-row"><div class="set-l"><b>데이터 초기화</b><span class="help">이 브라우저 자료를 모두 지우고 팀 없는 상태로 돌아갑니다. 서버의 팀 자료는 그대로입니다.</span></div><button class="btn sm ghost" data-act="wipe">데이터 초기화</button></div>
+        ${usageRow(false)}`,
     }[key]();
     return `<div class="section-title"><h2>설정</h2><p>${SPACE && !SPACE.bad ? `팀 공간 · ${esc(SPACE.name || "")}` : "팀 공간 없음 — 이 브라우저에만 저장"}</p><button class="ib btn sm" data-act="setback" aria-label="돌아가기" title="돌아가기">${ico("back")}</button></div>
-      <div class="ensec set"><nav class="ensec-nav" role="tablist" aria-label="설정 목차">${SET_SECS.map(([k, n]) => `<button role="tab" data-act="setsec" data-k="${k}" aria-selected="${k === key}">${n}</button>`).join("")}</nav>
+      <div class="ensec set"><nav class="ensec-nav" role="tablist" aria-label="설정 목차">${secs.map(([k, n]) => `<button role="tab" data-act="setsec" data-k="${k}" aria-selected="${k === key}">${n}</button>`).join("")}</nav>
       <div class="ensec-body"><section class="card set-card">${sec}</section></div></div>`;
   }
 
@@ -4517,6 +4543,7 @@
     if (SPACE && !SPACE.bad && res.touched.length) setTimeout(() => startImport(res.touched), 0);   // 본계정·부계정 솔랭·자랭을 Riot에서 자동으로 — 진행 화면으로 막고(11-20)
     const n = P.teams.length, nNew = IMP.diff.filter((x) => x.isNew).length;
     IMP.msg = `적용했습니다 — 팀 ${n}개${nNew ? `(새 팀 ${nNew})` : ""}.${SH.url ? " 챔프폭·티어는 팀 공간에 공유됩니다." : ""}${SPACE && !SPACE.bad ? " 본계정·부계정의 솔랭·자랭 티어를 Riot에서 받는 중입니다." : " 팀 공간에 들어오면 Riot에서 솔랭·자랭 티어를 받을 수 있습니다."}`;
+    usageFirst("import");
     IMP.done = { n, nNew, names: P.teams.map((t) => (t.our ? `${(team(S.ourTeam) || {}).name || t.name}(우리 팀)` : t.name)), no, ids: ids.length };
     IMP.parsed = null; IMP.diff = null; IMP.file = "";
     render(); window.scrollTo(0, 0);
@@ -4661,11 +4688,17 @@
     else if (who === "enemy" && S.ui.predRole && E.openRoles(S, "enemy").includes(S.ui.predRole)) step.role = S.ui.predRole;
     else if (who === "our" && (wantRole || S.ui.ourRole) && E.openRoles(S, "our").includes(wantRole || S.ui.ourRole)) step.role = wantRole || S.ui.ourRole;
     else { const pr = E.pickRole(S, who, id); step.role = pr.role; step.cands = pr.cands; }
-    S.draft.idx++;
+    S.draft.idx++; usageDraft();
     if (S.ui.predRole && !E.openRoles(S, "enemy").includes(S.ui.predRole)) S.ui.predRole = "";
     S.ui.ourRole = "";   // 우리 라인 칸은 한 번 고르면 전체로 돌아감(다음 차례는 다른 라인일 수 있음)
     S.ui.sheet = false; S.ui.q = "";
     save(); render();
+  }
+  // 이용 통계: 이 세트 첫 칸(첫 밴·픽) · 마지막 칸(한 게임 끝). 팀 방에서 남이 둔 수는 여기로 오지 않음
+  function usageDraft() {
+    const mode = S.series.mode === "off" ? "single" : "fearless";
+    if (S.draft.idx === 1) usage("draft_start", { mode });
+    if (S.draft.idx === ORDER.length) usage("draft_game_done", { game_no: Math.min(5, Math.max(1, S.series.game || 1)) });
   }
   function setRole(i, r) {
     const side = ORDER[i][0];
@@ -5722,7 +5755,7 @@
     const none = `<span class="scr-c is-none" aria-hidden="true">–</span>`;
     const need = p.kind === "member" ? `<span class="scr-c scr-need" aria-label="구하는 라인: ${p.need.map((r) => ROLE_KO[r]).join(", ")}">${p.need.map((r) => `<span class="scr-ln" title="${ROLE_KO[r]} 구함">${laneIco(r, 16)}</span>`).join("")}<b>${p.need.map((r) => ROLE_KO[r]).join(" · ")}</b></span>` : none;
     const voice = p.voice && p.kind === "member" ? `<span class="scr-c scr-voice" title="보이스(디스코드) 필수"><i><em>보이스 </em>필수</i></span>` : none;
-    return `<article class="scr" aria-label="${esc(who)} · ${p.kind === "team" ? "상대 팀 구함" : "팀원 구함"}">
+    return `<article class="scr" data-pid="${esc(p.id)}" aria-label="${esc(who)} · ${p.kind === "team" ? "상대 팀 구함" : "팀원 구함"}">
       ${kindTag}
       <div class="scr-who" title="롤 닉네임 · 친추해서 연락"><b><span class="scr-nick">${esc(nm)}</span>${tag ? `<span class="scr-tag">${esc(tag)}</span>` : ""}</b>${badge}</div>
       <div class="scr-meta">${need}<span class="scr-c scr-tier t-${esc(p.tier)}">${esc(scrLabel(SCR_TIER, p.tier))}</span><span class="scr-c scr-mode m-${esc(p.mode)}"><i>${esc(scrLabel(SCR_MODE, p.mode))}</i></span><span class="scr-c scr-bo">${esc(scrLabel(SCR_BO, p.bo))}</span>${voice}</div>
@@ -5781,8 +5814,9 @@
       <div class="scf-foot"><small>글은 계속 남아 있고, 이 브라우저에서 언제든 지울 수 있어요</small><button type="submit" class="n-new" id="scfGo">올리기</button></div>
     </form></div>`;
     setTimeout(() => { const t = document.getElementById("scfRiot"); if (t) t.focus(); }, 0);
+    usageTick();
   }
-  const scrClose = () => { const r = document.getElementById("scrmodal"); if (r) r.innerHTML = ""; };
+  const scrClose = () => { const r = document.getElementById("scrmodal"); if (r) r.innerHTML = ""; usageTick(); };
   async function scrSubmit() {
     const F = document.getElementById("scForm"); if (!F || F.dataset.busy) return;
     const v = (id) => (document.getElementById(id) || {}).value || "";
@@ -5798,7 +5832,7 @@
       const res = await fetch(`${WURL()}/scrim/posts`, { method: "POST", cache: "no-store", credentials: "omit", headers: scrHead(true), body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (res.ok && d.status === "ok" && d.post) {
-        const m = scrMine(); m[d.post.id] = delKey; scrMineSet(m);
+        const m = scrMine(); m[d.post.id] = delKey; scrMineSet(m); usage("scrim_post");
         SCR.posts = [d.post].concat((SCR.posts || []).filter((p) => p.id !== d.post.id)); SCR.f = { kind: "all", role: "", tier: "", mode: "" };
         scrClose(); toast("구인 글을 올렸어요"); render(); return;
       }
@@ -5835,7 +5869,7 @@
       case "scrreload": loadScrim(true); loadRank(true); render(); break;
       case "scrkind": SCR.f.kind = el.dataset.v; if (SCR.f.kind === "team") SCR.f.role = ""; render(); break;
       case "scrrole": SCR.f.role = SCR.f.role === el.dataset.v ? "" : el.dataset.v; if (SCR.f.role) SCR.f.kind = "member"; render(); break;
-      case "scrcopy": { const v = el.dataset.v || ""; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("롤 닉네임을 복사했어요 · 친추해서 연락하세요"), () => toast(v)); break; }
+      case "scrcopy": { const v = el.dataset.v || ""; usage("scrim_contact"); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("롤 닉네임을 복사했어요 · 친추해서 연락하세요"), () => toast(v)); break; }
       case "scrdel": scrDelete(el.dataset.id); break;
       case "scrhide": scrHideToggle(); break;
       case "scrfk": { const F = document.getElementById("scForm"); if (!F) break; F.dataset.kind = el.dataset.v; F.querySelectorAll('[data-act="scrfk"]').forEach((b) => { const on = b === el; b.setAttribute("aria-checked", String(on)); b.setAttribute("aria-pressed", String(on)); }); break; }
@@ -5843,6 +5877,7 @@
     }
   });
   document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.dataset && t.dataset.act === "scrf") { SCR.f[t.dataset.k] = t.value; render(); } });
+  { const opened = new Set(); document.addEventListener("click", (ev) => { const a = ev.target.closest && ev.target.closest("article.scr[data-pid]"); if (a && !opened.has(a.dataset.pid)) { opened.add(a.dataset.pid); usage("scrim_open"); } }, true); }   // 같은 글은 한 번만(다시 그려도)
   document.addEventListener("submit", (ev) => { if (ev.target && ev.target.id === "scForm") { ev.preventDefault(); scrSubmit(); } });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && document.getElementById("scForm")) { ev.preventDefault(); scrClose(); } });
 
@@ -5929,7 +5964,22 @@
       if (nx && nx !== ae) { nx.focus({ preventScroll: true }); try { const n = nx.value.length; nx.setSelectionRange(Math.min(fpos[0] ?? n, n), Math.min(fpos[1] ?? n, n)); } catch (e) { /* 숫자 칸 등 */ } }
     }
     syncRoute();
+    usageTick();
     if (RENDER_AGAIN) { RENDER_AGAIN = false; render(); }
+  }
+  // 화면 코드(계약 9장 + 롤벤 화면). 주소·팀 이름·검색어는 넣지 않음
+  function usageScreen() {
+    if (document.getElementById("scForm")) return "scrim.write";
+    if (obNeed()) return "team.start";
+    const t = S.tab;
+    if (t === "our") return guest() ? (SESS ? "team.start" : "auth.login") : "home";
+    return { live: "draft.board", scrim: "scrim.list", team: "team.home", pool: "team.pool", notes: "team.notes", vision: "study.home", enemy: "enemy.home", import: "team.import",
+      settings: guest() || S.ui.setSec === "browser" ? "settings.browser" : "settings.home" }[t] || "";
+  }
+  let USAGE_LOGIN_VIEW = false;
+  function usageTick() {
+    if (!UG) return;
+    try { const c = usageScreen(); if (c === "auth.login" && !USAGE_LOGIN_VIEW && UG.wanted() && !UG.gpc()) { USAGE_LOGIN_VIEW = true; usage("login_view", { entry: "first" }); } UG.screen(c); } catch (e) { /* 통계만 빠짐 */ }
   }
   function renderInner() {
     if (typeof hideHover === "function") hideHover();
@@ -6009,7 +6059,7 @@
       case "pick": choose(el.dataset.id, el.dataset.role); break;
       case "chdet": openChampDetail(el.dataset.id, el.dataset.role, el); break;
       case "chdclose": closeChampDetail(); break;
-      case "skip": { const st = curStep(); if (st && st[1] === "ban") { S.draft.steps[S.draft.idx].skip = true; S.draft.idx++; save(); render(); } break; }
+      case "skip": { const st = curStep(); if (st && st[1] === "ban") { S.draft.steps[S.draft.idx].skip = true; S.draft.idx++; usageDraft(); save(); render(); } break; }
       case "undo": if (S.draft.idx > 0) { S.draft.idx--; S.draft.steps[S.draft.idx] = { champ: null, role: null, skip: false }; save(); render(); } break;
       case "resetGame": if (confirm("이번 세트 밴픽을 지울까요?")) { S.draft.steps = emptySteps(); S.draft.idx = 0; save(); render(); } break;
       case "nextGame":   // 결과(승·패)를 고르면 넘어감
@@ -6024,6 +6074,7 @@
         S.series.games = (S.series.games || []).filter((g) => g.game !== S.series.game).concat([Object.assign(gameRecord(S.series.game), { result: el.dataset.v })]);
         S.series.locked = S.series.locked.concat(ps);
         const ov = seriesOver(S.series);
+        if (ov) usage("draft_series_done", { games: Math.min(5, Math.max(1, S.series.games.length)) });
         // 다음 세트는 진영을 바꿔서 시작(11-22 사용자: 1세트에 블루·레드를 정하면 다음 세트는 자동으로 반대 진영, 누르면 다시 바꿀 수 있음) — 솔랭·자랭은 그대로
         if (!ov) { S.series.game++; if (ORDER.kind !== "ranked") S.draft.ourSide = S.draft.ourSide === "B" ? "R" : "B"; }
         S.draft.steps = emptySteps(); S.draft.idx = 0; save(); render(); window.scrollTo(0, 0);
@@ -6113,6 +6164,7 @@
         applyTiers(); save(); shareChanged(editing, el.dataset.role); renderEditor(); render(); break; }
       case "edfill": { const p = editing && team(editing).players[el.dataset.role]; if (p) { p.tier = el.dataset.v; const pv = ptsOf(p.tier); if (pv != null) p.pts = pv; save(); shareChanged(editing, el.dataset.role); renderEditor(); render(); } break; }
       case "setsec": S.ui.setSec = el.dataset.k; save(); render(); break;
+      case "usagesw": if (UG && !UG.gpc()) { UG.setEnabled(!UG.wanted()); toast(UG.wanted() ? "이용 통계를 보내요" : "이용 통계를 보내지 않아요 · 쌓아 둔 것도 지웠어요"); render(); } break;
       case "setteam": S.ui.setTeam = el.dataset.v; save(); render(); break;
       case "tedit": { const t = team(S.ourTeam); if (!t) break; TE.on = true; TE.snap = JSON.stringify(t); render(); pullShared(); break; }
       case "tcancel": case "tsave": { const t = team(S.ourTeam); if (!t) break;
@@ -6534,7 +6586,7 @@
       const res = await wfetch(`/selfeval?team=${encodeURIComponent(tid)}&role=${r}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || d.status !== "ok") throw new Error(d.reason || "HTTP " + res.status);
-      Object.assign(SH, { status: "ok", at: d.saved.at, err: "" });
+      Object.assign(SH, { status: "ok", at: d.saved.at, err: "" }); usageFirst("pool");
       const p = team(tid).players[r];
       // 티어만 보낸 저장: 서버가 그대로 둔 챔프폭을 받아 이 브라우저 사본도 맞춤(사이에 이 창에서 챔프폭을 바꿨으면 그 저장이 따로 감)
       if (d.kept === "pool" && !SH.full[k] && Array.isArray(d.saved.pool)) { p.pool = d.saved.pool; p.hide = d.saved.hide || []; }
@@ -6760,7 +6812,7 @@
     msg.textContent = "저장 중…";
     try {
       await sendNote(NT.form.note ? { op: "update", id: NT.form.note.id, note } : { op: "add", note });
-      closeNoteForm(); render();
+      usageFirst("notes"); closeNoteForm(); render();
     } catch (e) { msg.textContent = "저장 실패: " + (e.message || e); }
   }
   function closeNoteForm() { NT.form = null; const r = document.getElementById("nmodal"); if (r) r.innerHTML = ""; }
