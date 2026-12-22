@@ -4,6 +4,8 @@
 //  - 20개가 모이거나 첫 이벤트 뒤 30초, 화면을 떠날 때(pagehide·숨김: sendBeacon 먼저) 보냄. 한 번에 50개·32KB까지
 //  - 큐는 localStorage 키 하나(최대 500개, 72시간 지난 것·넘친 것은 버리고 버린 수는 다음 묶음 dropped로)
 //  - 「설정 › 이 브라우저 › 이용 통계 보내기」를 끄면 큐·기기 번호·세션·첫 사용 표시를 지우고 보내지 않음(끈 사실도 보내지 않음). 브라우저 GPC면 묻지도 않음
+//    끄기는 저장이 확인된 것만 믿음(12-22 RVUHR-01): 켜짐을 확인할 때 끔 칸에 "0"을 먼저 써 두고 끄면 같은 크기의 "1"로 바꿈(저장 공간이 차 있어도 됨).
+//    정책은 켜졌는데 이 칸이 없거나 못 읽으면 끔으로 봄. 저장소를 못 쓰면 모으지 않음. k 표시가 없는 옛 정책 값은 모르는 것으로 보고 다시 물음
 //  - 입력 글자·검색어·이름·초대 코드는 넣지 않음
 (function (root) {
   const KQ = "lolban.usage.queue", KI = "lolban.usage.iid", KS = "lolban.usage.sess", KOFF = "lolban.usage.off", KP = "lolban.usage.pol", KTFU = "lolban.usage.tfu", KF = "lolban.usage.askfail";
@@ -18,35 +20,38 @@
   }
   function create(o) {
     const st = o.storage, now = o.now || (() => Date.now()), T = o.timers || { set: (f, ms) => setTimeout(f, ms), clear: (id) => clearTimeout(id) };
-    const get = (k) => { try { return st.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { st.setItem(k, v); } catch (e) { /* 저장소가 꽉 참 */ } }, del = (k) => { try { st.removeItem(k); } catch (e) { /* 무시 */ } };
+    const get = (k) => { try { return st.getItem(k); } catch (e) { return undefined; } }, set = (k, v) => { try { st.setItem(k, v); return st.getItem(k) === v; } catch (e) { return false; /* 저장소가 꽉 참 */ } }, del = (k) => { try { st.removeItem(k); } catch (e) { /* 무시 */ } };
     const gpc = () => { try { return !!(o.gpc && o.gpc()); } catch (e) { return false; } };
-    const wanted = () => get(KOFF) !== "1";
+    let refused = false, quiet = 0;   // 이 페이지에서 끔 · 묻지 않는 때(저장하지 못했을 때도 지키게)
+    const wanted = () => { const v = get(KOFF); return !refused && (v === "0" || (v === null && !policyOn())); };   // 확인된 켬이거나 아직 아무것도 정해지지 않은 첫 방문. 그 밖(모름)은 끔
     const pol = () => { try { const p = JSON.parse(get(KP) || "null"); return p && typeof p.on === "boolean" ? p : null; } catch (e) { return null; } };
-    const policyOn = () => { const p = pol(); return !!(p && p.on); };
+    const policyOn = () => { const p = pol(); return !!(p && p.on && p.k === 1); };
     const on = () => !gpc() && wanted() && policyOn();   // 보내도 되는 상태(사람·브라우저·서버 모두)
     let Q = null, timer = 0, busy = false, asking = null, fails = 0, pauseUntil = 0, lastScreen = "", policy = { max: BATCH, interval: WAIT };
     const pending = [];   // 정책 확인 전 이벤트(메모리만)
     { const p = pol(); if (p && p.on && p.max) policy = { max: p.max, interval: p.interval }; }
     const load = () => { if (Q) return Q; try { const x = JSON.parse(get(KQ) || "null"); Q = x && Array.isArray(x.q) ? { q: x.q, dropped: x.dropped | 0 } : { q: [], dropped: 0 }; } catch (e) { Q = { q: [], dropped: 0 }; } return Q; };
     const save = () => set(KQ, JSON.stringify(Q));
-    const iid = () => { let v = get(KI); if (!/^[0-9a-f]{32}$/.test(v || "")) { v = hex(16); set(KI, v); } return v; };
+    const iid = () => { let v = get(KI); if (!/^[0-9a-f]{32}$/.test(v || "")) { v = hex(16); if (!set(KI, v)) return ""; } return v; };
     // 큐·기기 번호·세션·첫 사용 표시를 모두 지움(끄기·서버 꺼짐)
     function wipe() { [KQ, KI, KS, KTFU].forEach(del); Q = { q: [], dropped: 0 }; pending.length = 0; if (timer) { T.clear(timer); timer = 0; } lastScreen = ""; }
     // 정책 머리 읽기: "max=20; interval=30" → 켜짐. 없으면 꺼짐(24시간 다시 묻지 않음)
     function applyPolicy(h) {
       const m = h && String(h).match(/max=(\d+);\s*interval=(\d+)/);
-      if (!m) { wipe(); set(KP, JSON.stringify({ on: false, at: now() })); return false; }
+      if (!m) { wipe(); set(KP, JSON.stringify({ on: false, at: now() })); quiet = now() + REASK; if (get(KOFF) === "0") del(KOFF); return false; }
+      if (get(KOFF) !== "0" && !(wanted() && set(KOFF, "0"))) { quiet = now() + REASK; return false; }   // 끔 칸을 쓸 수 없으면 모으지 않음
       policy = { max: Math.max(policy.max, Math.min(50, +m[1])), interval: Math.max(policy.interval, Math.min(600, +m[2]) * 1000) };   // 키우기만
-      set(KP, JSON.stringify({ on: true, at: now(), max: policy.max, interval: policy.interval }));
+      if (!set(KP, JSON.stringify({ on: true, k: 1, at: now(), max: policy.max, interval: policy.interval })) && !policyOn()) { quiet = now() + REASK; return false; }
+      quiet = 0;
       return true;
     }
     function ask() {
       if (asking || gpc() || !wanted()) return asking;
       const p = pol(), url = o.url && o.url();
       if (!url) return null;
-      if (p && (p.on || now() - p.at < REASK)) return null;   // 켜짐이면 보낼 때 응답으로 다시 확인 · 꺼짐이면 24시간 기다림
+      if (policyOn() || now() < quiet || (p && !p.on && now() - p.at < REASK)) return null;   // 켜짐이면 보낼 때 응답으로 다시 확인 · 꺼짐이면 24시간 기다림
       if (now() - (+get(KF) || 0) < ASK_FAIL) return null;   // 묻기가 실패했으면 10분 쉼(U4c, 시각 하나만 저장)
-      const failed = () => { asking = null; pending.length = 0; set(KF, String(now())); return false; };
+      const failed = () => { asking = null; pending.length = 0; set(KF, String(now())); quiet = now() + ASK_FAIL; return false; };
       asking = Promise.resolve().then(() => o.fetch(`${url}/stat/ev`, { method: "GET", credentials: "omit", cache: "no-store" }))
         .then((r) => {
           if (!r || r.status < 200 || r.status >= 300) return failed();   // 서버 오류: 10분 쉼
@@ -75,7 +80,7 @@
     }
     function add(name, props, screen, t) {
       if (!on()) return false;
-      iid();
+      if (!iid()) return false;
       const s = session(t), e = { name, session_id: s.id, seq: s.seq++, t };
       if (screen) e.screen = screen;
       if (name === "screen_view") lastScreen = screen;
@@ -88,7 +93,7 @@
       if (gpc() || !wanted()) return false;
       if (on()) return add(name, props, screen, now());
       const p = pol();
-      if (p && !p.on && now() - p.at < REASK) return false;   // 서버 꺼짐: 24시간 아무것도 안 함
+      if (now() < quiet || (p && !p.on && now() - p.at < REASK)) return false;   // 서버 꺼짐: 24시간 아무것도 안 함
       if (pending.length < PENDING) pending.push({ name, props, screen, t: now() });
       ask();
       return false;
@@ -147,8 +152,9 @@
         });
     }
     function setEnabled(v) {
-      if (v) { del(KOFF); return; }
-      set(KOFF, "1"); wipe();
+      // 켜기도 끄기도 저장이 확인돼야 함. 끄기: 먼저 지우고(자리도 남) 끔을 적고, 적지 못하면 칸을 지워 「모름 = 끔」으로 남김
+      if (v) { if (policyOn()) refused = !set(KOFF, "0"); else { del(KOFF); refused = get(KOFF) !== null; } return; }
+      refused = true; wipe(); if (!set(KOFF, "1")) del(KOFF);
     }
     return { track, screen, flush, setEnabled, ask, enabled: on, policyOn, gpc, wanted, _queue: () => load(), _pending: () => pending.length };
   }
