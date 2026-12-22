@@ -550,7 +550,8 @@
     if (typeof turnTitle === "function") turnTitle();
   }
   const GUEST_TABS = ["live", "our", "scrim", "vision", "settings"];   // settings(12-19): 팀 없는 사람도 설정 › 이 브라우저(이용 통계 끄기)까지는 열림   // vision = 공부자료(11-24 사용자: 비회원에게도 엶)   // scrim = 5:5 내전 구인(11-24: 로그인 없이도 봄·씀)   // our = 로그인·팀 만들기 화면
-  const SIDE_MENU = [["our", "home", "홈"], ["live", "draft", "실시간 밴픽"], ["scrim", "scrim", "내전 구인"], ["vision", "vision", "공부자료"], ["notes", "note", "피드백 노트"], ["alts", "scout", "부계정 찾기"], ["pts", "mastery", "점수 기준표"]];
+  const ALT_FIND = false;   // 「부계정 찾기」 끔(12-22 사용자, 라이엇 정책) — 서버 ALT_FIND와 같이 켜고 끔. 팀이 직접 적은 부계정은 그대로
+  const SIDE_MENU = [["our", "home", "홈"], ["live", "draft", "실시간 밴픽"], ["scrim", "scrim", "내전 구인"], ["vision", "vision", "공부자료"], ["notes", "note", "피드백 노트"], ["alts", "scout", "부계정 찾기"], ["pts", "mastery", "점수 기준표"]].filter(([k]) => ALT_FIND || k !== "alts");
   // ---------- 왼쪽 메뉴(가이드) — 11-26 사용자: 유튜브처럼 + 「홈은 펼침 고정, 탭에 들어가면 접힘, 왼쪽 끝을 잡아 당기면 나옴」 ----------
   // · 홈: 펼친 메뉴(280) 고정(☰ 자리는 비워 둠 — 로고가 움직이지 않게)
   // · 다른 탭: 아이콘 줄(72). 보는 화면(실시간 밴픽·공부자료 장면/문제·장면 단원)은 아이콘 줄도 없음
@@ -3477,7 +3478,7 @@
     } else if (IQ.on && IQ.server) {
       IQ.on = false; IQ.server = false; iqShow(); render();
       const j = SJ.job, nSus = j && j.alt ? Object.values(j.alt).reduce((n, a) => n + (a.n || 0), 0) : 0;
-      if (j) toast(`명단 등록 끝 — 계정 ${j.n}개 티어, 최근 랭크 경기·챔프폭까지 반영했습니다${j.alt ? ` · 부계정 의심 ${nSus}개${nSus ? "(사이드바 「부계정 찾기」)" : ""}` : ""}`);
+      if (j) toast(`명단 등록 끝 — 계정 ${j.n}개 티어, 최근 랭크 경기·챔프폭까지 반영했습니다${ALT_FIND && j.alt ? ` · 부계정 의심 ${nSus}개${nSus ? "(사이드바 「부계정 찾기」)" : ""}` : ""}`);
       if (j && j.alt) loadRecent();
     }
   }
@@ -3523,9 +3524,9 @@
   }
   // 진행 숫자(서버 작업이면 서버 기준)
   function iqProg() {
-    if (IQ.server && SJ.job) { const j = SJ.job, s2 = j.done1 >= j.n, s3 = s2 && j.done2 >= j.need && !!j.space;
+    if (IQ.server && SJ.job) { const j = SJ.job, s2 = j.done1 >= j.n, s3 = ALT_FIND && s2 && j.done2 >= j.need && !!j.space;
       const nT = new Set((SJ.items || []).map((x) => x.team)).size || 1, dT = Object.values(j.alt || {}).filter((a) => a.done).length;
-      return { s2, s3, nT, dT, all: s3 ? nT : s2 ? j.need : j.n, done: s3 ? dT : s2 ? j.done2 : j.done1, left1: Math.max(0, j.n - j.done1), left2: Math.max(0, j.need - j.done2), left3: s3 ? nT - dT : nT, wait: Math.max(0, (j.waitUntil || 0) - Date.now()) }; }
+      return { s2, s3, nT, dT, all: s3 ? nT : s2 ? j.need : j.n, done: s3 ? dT : s2 ? j.done2 : j.done1, left1: Math.max(0, j.n - j.done1), left2: Math.max(0, j.need - j.done2), left3: !ALT_FIND ? 0 : s3 ? nT - dT : nT, wait: Math.max(0, (j.waitUntil || 0) - Date.now()) }; }
     const s2 = IQ.stage === 2;
     return { s2, all: s2 ? IQ.all2 : TQ.busy ? TQ.all : 0, done: s2 ? IQ.done2 : TQ.busy ? TQ.done : 0, left1: s2 ? 0 : Math.max(0, TQ.all - TQ.done), left2: s2 ? Math.max(0, IQ.all2 - IQ.done2) : Math.max(TQ.all, 1), wait: Math.max(0, IQ.waitUntil - Date.now()) };
   }
@@ -3555,7 +3556,7 @@
     const s3 = !!g.s3, pct = Math.round(s3 ? 90 + (all ? (done / all) * 10 : 0) : s2 ? 30 + (all ? (done / all) * 60 : 0) : all ? (done / all) * 30 : 0), wait = Math.ceil(g.wait / 1000);
     const step = (n, t, on, ok) => `<li class="${on ? "on" : ok ? "ok" : ""}"><span>${ok ? "✓" : n}</span>${t}</li>`;
     el.innerHTML = `<div class="iq-box"><span class="iq-spin" aria-hidden="true"></span><h2 id="iqT">명단 등록 진행 중입니다</h2>
-      <ol class="iq-steps">${step(1, "계정 확인·티어", !s2, s2)}${step(2, "최근 랭크 경기·챔프폭(상대 전적·예상 밴픽)", s2 && !s3, s3)}${IQ.server && SJ.job && SJ.job.space ? step(3, "부계정 찾기(자랭을 함께 한 명단 밖 계정)", s3, false) : ""}</ol>
+      <ol class="iq-steps">${step(1, "계정 확인·티어", !s2, s2)}${step(2, "최근 랭크 경기·챔프폭(상대 전적·예상 밴픽)", s2 && !s3, s3)}${ALT_FIND && IQ.server && SJ.job && SJ.job.space ? step(3, "부계정 찾기(자랭을 함께 한 명단 밖 계정)", s3, false) : ""}</ol>
       <p>${all ? `${s3 ? "부계정 찾는 중" : s2 ? "최근 경기 받는 중" : "계정 확인 중"} <b>${done} / ${all}</b>${s3 ? " 팀" : s2 ? " 계정" : ""}` : "준비 중…"}</p>
       <div class="iq-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
       <p class="iq-eta">예상 남은 시간 <b>${all || s2 ? iqEta() : "계산 중"}</b></p>
@@ -4002,7 +4003,7 @@
   // ---------- 부계정 찾기(11-20 사용자 결정) ----------
   // 0시 수집(tools/recent.py alt_suspects)이 자유랭크 「같은 5명이 2일 이상」 묶음에서 찾은 의심 계정. 이미 넣었거나 「아님」한 계정은 뺌
   function suspectList() {
-    const R = window.RECENT; if (!R || !R.suspects || guest()) return [];
+    const R = window.RECENT; if (!ALT_FIND || !R || !R.suspects || guest()) return [];
     const key = (a) => normId(String(a || "")).toLowerCase(), out = [];
     S.teams.filter((t) => !t.solo).forEach((t) => { const seen = new Set(); (R.suspects[t.id] || []).forEach((x) => {
       const p = t.players[x.role]; if (!p) return;
@@ -5622,7 +5623,7 @@
       const btns = pv == null ? `<p class="help">불러오는 중…</p>` : pv.length ? pv.map((x) => `<button class="lg-b ${x}" data-act="lglogin" data-k="${x}">${pvIco[x] || ""}${PROVIDER_KO[x] || x}로 로그인</button>`).join("") : `<p class="help">로그인 준비 중입니다 — 곧 열립니다</p>`;
       const feat = (ic, t, d) => `<li><span class="ap-ic" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${d}</small></span></li>`;
       h = `<div class="ap ap-split"><div class="ap-intro">${logo}
-          <div><h2>대회 밴픽,<br>팀이 같이 준비하는 곳</h2><ul class="ap-feat">${feat("BP", "실시간 밴픽", "진행자 한 명이 넣으면 팀원 화면에 바로")}${feat(lbi("scout", 18), "상대 분석", "상대 챔프폭·예상 밴·라인별 연습 포인트")}${feat(ico("users"), "부계정 찾기", "자랭에 같이 낀 낯선 계정을 라인·챔프·시간으로 판정")}</ul></div></div>
+          <div><h2>대회 밴픽,<br>팀이 같이 준비하는 곳</h2><ul class="ap-feat">${feat("BP", "실시간 밴픽", "진행자 한 명이 넣으면 팀원 화면에 바로")}${feat(lbi("scout", 18), "상대 분석", "상대 챔프폭·예상 밴·라인별 연습 포인트")}${feat(ico("users"), "내전 구인", "연습할 상대 팀과 빈 라인 팀원 찾기")}</ul></div></div>
         <div class="ap-side"><div class="ap-tool">${themeBtn()}</div><section class="ap-box" aria-label="로그인"><h1>로그인</h1>${btns}${authMsg()}
           <p class="help ap-note">회원 번호(바꿔서 저장)와 닉네임만 받습니다 · 이메일·전화번호는 받지 않음</p>${skip}</section>${AP_FOOT}</div></div>`;
     } else {
@@ -6001,6 +6002,7 @@
   }
   function renderInner() {
     if (typeof hideHover === "function") hideHover();
+    if (S.tab === "alts" && !ALT_FIND) S.tab = "our";   // 전에 이 화면을 보던 사람
     if (guest()) {
       if (!GUEST_TABS.includes(S.tab)) S.tab = "live";
       if (S.ourTeam !== SOLO.our) { S.ourTeam = SOLO.our; E.setOurTeam(S.ourTeam); }
