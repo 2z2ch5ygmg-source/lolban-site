@@ -5416,7 +5416,8 @@
       <div class="mv-mg">${topCta().replace("btn sm", "btn mv-wide")}</div>
       <div class="mv-mg mv-mb"><button class="btn" data-act="settings">${SPACE && !SPACE.bad ? `설정 · ${esc(SPACE.name || "팀 공간")}` : "설정"}</button><button class="btn ${S.tab === "vision" ? "primary" : ""}" data-act="mvision">공부자료</button><button class="btn ${S.tab === "notes" ? "primary" : ""}" data-act="gotab" data-k="notes">피드백 노트</button>${adminLink("btn mv-admin")}</div>
       <button class="mv-inq" data-act="inq">${lbi("chat", 22)}<span><b>문의하기</b><small>느리거나 이상하면 바로 알려 주세요</small></span>${lbi("chev", 18).replace('<path d="m8 10 4 4 4-4"/>', '<path d="m10 8 4 4-4 4"/>')}</button>
-      <p class="help mv-legal"><a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a></p>
+      <p class="help mv-legal">${aboutOk() ? `<button class="ab-o" data-act="about">롤벤 소개</button> · ` : ""}<a href="/guide/">가이드</a> · <a href="/privacy/">개인정보 처리방침</a> · <a href="/terms/">이용약관</a></p>
+      <p class="help mv-legal" lang="en">LolBan isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
       </section>`;
   }
 
@@ -5951,6 +5952,22 @@
   document.addEventListener("submit", (ev) => { if (ev.target && ev.target.id === "iqForm") { ev.preventDefault(); iqSubmit(); } });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && document.getElementById("iqT")) { ev.preventDefault(); iqClose(); } });
 
+  // ---------- 소개 글(12-22 SEO) ----------
+  // index.html의 .seo-intro는 #view 안에 있어 앱이 뜨면 통째로 사라졌음 → 화면을 그려 읽는 검색 로봇에는 홈·/draft/가 제목(h1)도 설명도 없는 같은 화면으로 보임.
+  // 처음 그리기 전에 #view 밖(#about)으로 옮겨 둠. 팀 없는 사람이 들어온 주소 그대로일 때만: PC = 화면 아래, 휴대폰 = 「⋯ 메뉴 › 롤벤 소개」로 엶
+  const ABOUT_PATH = location.pathname.replace(/index\.html$/, "");
+  function mountAbout() {
+    const x = document.querySelector("#view .seo-intro"), ft = document.querySelector("body > footer");
+    if (!x || !ft || document.getElementById("about")) return;
+    const box = Object.assign(document.createElement("section"), { id: "about" });
+    box.setAttribute("aria-label", "롤벤 소개");
+    box.innerHTML = `<button class="btn sm ab-x" data-act="about" aria-label="소개 닫기">닫기</button>`;
+    x.querySelectorAll("[data-pre]").forEach((e) => e.remove());   // 게시 때 담은 구인 글 목록은 위에 실제 게시판이 뜨므로 뺌
+    box.appendChild(x); ft.before(box);
+  }
+  const aboutOk = () => !!document.getElementById("about") && guest() && location.pathname.replace(/index\.html$/, "") === ABOUT_PATH;
+  function syncAbout() { const H = document.documentElement, ok = aboutOk(); H.classList.toggle("has-about", ok); if (!ok || !MOB.matches) H.classList.remove("about-open");
+    const h = document.querySelector("#about h1"); if (h && document.querySelector("#view h1")) { const n = document.createElement("h2"); n.className = "ab-h"; n.textContent = h.textContent; h.replaceWith(n); } }   // 화면에 이미 큰제목이 있으면(내전 구인) h1은 하나만
   function render() {
     if (lastTab !== S.tab) { if (lastTab === "vision" || (lastTab === null && S.tab === "vision")) resetStudyUi(); lastTab = S.tab; }
     if (RENDERING) { RENDER_AGAIN = true; return; }
@@ -5964,6 +5981,7 @@
       if (nx && nx !== ae) { nx.focus({ preventScroll: true }); try { const n = nx.value.length; nx.setSelectionRange(Math.min(fpos[0] ?? n, n), Math.min(fpos[1] ?? n, n)); } catch (e) { /* 숫자 칸 등 */ } }
     }
     syncRoute();
+    syncAbout();
     usageTick();
     if (RENDER_AGAIN) { RENDER_AGAIN = false; render(); }
   }
@@ -5988,7 +6006,7 @@
       if (S.ourTeam !== SOLO.our) { S.ourTeam = SOLO.our; E.setOurTeam(S.ourTeam); }
       if (S.enemyTeam !== SOLO.enemy) { S.enemyTeam = SOLO.enemy; syncQueue(true); }
     }
-    document.documentElement.classList.toggle("guest", guest());
+    document.documentElement.classList.toggle("guest", guest()); document.documentElement.classList.remove("boot");
     window.QUEUE_MODE = CFG.queue;   // 티어 기준(설정) → 엔진이 솔랭·자랭 전적 중 무엇을 볼지
     applyTiers();   // 반영 티어·점수 = 계정별 솔랭·자랭 중 기준에 맞는 가장 높은 것
     GPC = undefined;
@@ -6126,6 +6144,7 @@
       case "enm": S.ui.enSecM = el.dataset.k; save(); render(); break;
       case "mpr": S.ui.mPr = el.dataset.r; render(); break;
       case "mmore": MV.more = !MV.more; render(); break;
+      case "about": { const H = document.documentElement, on = !H.classList.contains("about-open"); MV.more = false; render(); H.classList.toggle("about-open", on && aboutOk()); if (on) { const b = document.querySelector("#about .ab-x"); if (b) b.focus(); } break; }
       case "mvision": MV.more = false; S.tab = "vision"; save(); render(); window.scrollTo(0, 0); break;
       case "mlane": { const st = curStep(); S.ui.role = el.dataset.r;
         if (st && E.whoOfSide(S, st[0]) === "enemy") S.ui.predRole = el.dataset.r; else S.ui.ourRole = el.dataset.r;
@@ -6502,6 +6521,7 @@
     else if (ev.key === "Escape" && editing) { editing = null; renderEditor(); }
     else if (ev.key === "Escape" && S.ui.vsOpen) { S.ui.vsOpen = ""; renderHead(); }
     else if (ev.key === "Escape" && TSM.open) { TSM.open = ""; render(); }
+    else if (ev.key === "Escape" && document.documentElement.classList.contains("about-open")) document.documentElement.classList.remove("about-open");
     else if (ev.key === "Escape" && MV.more) { MV.more = false; render(); }
     else if (ev.key === "Escape" && S.ui.sheet) { S.ui.sheet = false; render(); }
     else if (ev.key === "Escape" && ev.target.id === "q") { S.ui.q = ""; render(); }
@@ -7016,6 +7036,7 @@
   if (routeTab()) S.tab = routeTab();   // 기능별 주소로 들어오면 그 화면부터(11-24 SEO)
   if ((JUST_LOGGED || LOGIN_ERR) && guest()) S.tab = "our";   // 막 로그인했는데 팀이 없거나 로그인이 실패했으면 그 화면(안내가 보이게)
   { let m = ""; try { m = sessionStorage.getItem("lolban.wiped") || ""; sessionStorage.removeItem("lolban.wiped"); } catch (e) { m = ""; } if (m) { AUTH.msg = m; S.tab = "our"; } }   // 데이터 초기화·탈퇴 뒤: 팀 만들기 화면 + 안내
+  mountAbout();
   render();
   sendHit();
   showNotice();

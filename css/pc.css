@@ -1065,7 +1065,8 @@ a.sd-out:hover { color: var(--hi); }
 .hd-login { border: 0; background: var(--hi); color: var(--on-gold, #fff); font: inherit; font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 /* 실시간 밴픽은 한 화면 안에(11-20 사용자 지적: 5번째 줄이 잘리고 페이지가 스크롤됨) — 높이를 화면에 맞추고 슬롯 크기를 화면 높이에 따라 줄임, 챔프 목록만 안에서 스크롤 */
 html.pc .live-pc { min-height: 0; height: calc(100vh - 96px - 32px); }
-html.pc body:has(.live-pc) > footer { display: none; }
+html.pc:not(.has-about) body:has(.live-pc) > footer { display: none; }
+html.pc.has-about #about { grid-row: 3; grid-column: 2; } html.pc.has-about body > footer { grid-row: 4; } html.pc.has-about #side { grid-row: 2 / span 3; }
 html.pc .live-pc .side { grid-template-rows: auto auto repeat(5, minmax(0, 1fr)); overflow: hidden; }
 html.pc .live-pc .slot-pick { min-height: 0; }
 html.pc .live-pc .slot-pick .ic { width: clamp(40px, 6.4vh, 64px); height: clamp(40px, 6.4vh, 64px); }
